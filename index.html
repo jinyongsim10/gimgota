@@ -117,7 +117,8 @@ body.wheelon #prompt{opacity:0}
 #menu .btns button[disabled]{opacity:.35;cursor:default}
 #menu .panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,92vw);max-height:86vh;overflow:auto;display:none;padding:26px 28px;border-radius:10px;background:rgba(14,16,20,.94);border:1px solid rgba(255,255,255,.12);box-shadow:0 20px 60px rgba(0,0,0,.5)}
 #menu .panel.on{display:block}
-#menu .srvopts{display:flex;flex-direction:column;gap:8px;margin:10px 0}#menu .srvopts[hidden]{display:none}
+#menu .srvopts{display:flex;flex-direction:column;gap:8px;margin:10px 0}#menu .srvopts[hidden],#menu .nick[hidden]{display:none}
+#menu .nick{margin:6px 0 2px}#menu .nick label{display:flex;align-items:center;gap:10px;font-weight:700}#menu .nick input{flex:1;font:600 17px "Gowun Dodum",sans-serif;padding:9px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:#fff}
 #menu .srvopts>button{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:10px 14px;border-radius:8px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}
 #menu .srvopts>button:hover,#menu .srvopts>button:focus-visible{background:rgba(255,255,255,.14);border-color:#c8714f}
 #menu .srvopts b{font:400 20px "Black Han Sans",sans-serif}#menu .srvopts small{font:600 12px/1.4 "Gowun Dodum",sans-serif;color:rgba(255,255,255,.65)}
@@ -206,6 +207,7 @@ body.inmenu #hp,body.inmenu #weap,body.inmenu #stars,body.inmenu #money,body.inm
     <label>마우스 감도<input type="range" id="sSens" min="0.3" max="2.5" step="0.05"></label>
     <button class="back">뒤로</button></div>
   <div class="panel" id="playPanel"><h2>플레이하기</h2>
+    <div class="nick" id="nickRow" hidden><label>닉네임 <input id="nickIn" maxlength="12" placeholder="다른 사람에게 보일 이름" autocomplete="off" spellcheck="false"></label></div>
     <div class="srvopts" id="playMain">
       <button data-play="server"><b>서버</b><small>다른 사람들과 같이 놀아요</small></button>
       <button data-play="solo"><b>혼자 플레이</b><small>서버에 안 들어가고 혼자 놀아요</small></button>
@@ -271,6 +273,46 @@ body.inmenu #hp,body.inmenu #weap,body.inmenu #stars,body.inmenu #money,body.inm
 </div>
 <div id="err">3D를 불러오지 못했어요. 새로고침해 주세요.</div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script>
+/* 웹사이트용 온라인 연결: Claude 로그인 없이, 이 게임 서버(/ws)에 접속.
+   게임 코드가 쓰는 claude.use('room'|'db'|'user') 와 같은 모양으로 흉내 냄 */
+(function(){if(window.claude&&window.claude.use)return;window.GTA_WS=true;
+  const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+  const rnd=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return Array.from(a,b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('')};
+  let pid=LS('gta_pid'),key=LS('gta_key');if(!pid||!key){pid=rnd(16);key=rnd(24);SS('gta_pid',pid);SS('gta_key',key)}
+  const url=(window.GTA_SERVER||((location.protocol==='https:'?'wss://':'ws://')+location.host))+'/ws';
+  let ws=null,ready=null,me=null,names={},rid=0;const waits=new Map(),roomCbs=new Map(),roomPeers=new Map(),playerCbs=new Set();let lastDocs=[];
+  const send=o=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))};
+  const req=(o)=>new Promise(res=>{const id=++rid;o.rid=id;waits.set(id,res);send(o);setTimeout(()=>{if(waits.has(id)){waits.delete(id);res(null)}},8000)});
+  function toPeers(room,list){return Object.freeze(list.map(x=>Object.freeze({peer:x.peer,by:x.by,isMe:x.by===me.pid,sameTab:x.peer===me.conn,kind:'viewer',guest:false,presence:Object.freeze(x.presence||{}),updatedAt:Date.now()})))}
+  function connect(){return new Promise(res=>{let done=false;const fin=v=>{if(!done){done=true;res(v)}};setTimeout(()=>fin(false),6000);
+    try{ws=new WebSocket(url)}catch(e){fin(false);return}
+    ws.onopen=()=>send({t:'hello',pid,key,name:LS('gta_name')||''});
+    ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
+      if(m.t==='welcome'){me={conn:m.conn,pid:m.pid,name:m.name};if(m.pid!==pid||m.key!==key){pid=m.pid;key=m.key;SS('gta_pid',pid);SS('gta_key',key)}names=m.names||{};lastDocs=m.docs||[];fin(true);setTimeout(()=>dispatchEvent(new CustomEvent('gta-names',{detail:names})),0);
+        /* 다시 접속하면 들어가 있던 방에 다시 들어감 */for(const [n,o] of rooms)if(n!=='lobby')send({t:'join',room:n,rid:0});for(const [n,o] of rooms)if(o._pres&&Object.keys(o._pres).length)send({t:'pres',room:n,data:o._pres});return}
+      if(m.t==='peers'){const ps=toPeers(m.room,m.list);roomPeers.set(m.room,ps);const s=roomCbs.get(m.room);if(s)for(const cb of s)try{cb({peers:ps,joined:[],left:[],updated:[]})}catch(x){}return}
+      if(m.t==='players'){names=Object.assign(names,m.names||{});lastDocs=m.docs||[];dispatchEvent(new CustomEvent('gta-names',{detail:names}));for(const cb of playerCbs)fire(cb);return}
+      if(m.rid&&waits.has(m.rid)){const r=waits.get(m.rid);waits.delete(m.rid);r(m)}};
+    ws.onclose=()=>{fin(false);setTimeout(()=>{connect()},3000)}})}
+  const rooms=new Map();
+  function makeRoom(name){const o={name,_pres:{},presence(patch){for(const k in patch){if(patch[k]===null)delete o._pres[k];else o._pres[k]=patch[k]}send({t:'pres',room:name,data:patch});return Promise.resolve()},
+    peers:()=>roomPeers.get(name)||Object.freeze([]),onPeers(cb){let s=roomCbs.get(name);if(!s){s=new Set();roomCbs.set(name,s)}s.add(cb);const ps=roomPeers.get(name);if(ps)setTimeout(()=>cb({peers:ps,joined:ps,left:[],updated:[]}),0);return()=>s.delete(cb)},
+    connected:()=>!!ws&&ws.readyState===1,
+    async join(n){const r=await req({t:'join',room:n});if(!r||!r.ok)throw{code:'not_permitted',message:'초대받지 않은 서버예요'};const x=makeRoom(n);rooms.set(n,x);return x},
+    async leave(){rooms.delete(name);roomCbs.delete(name);roomPeers.delete(name);send({t:'leave',room:name})}};return o}
+  function fire(cb){const docs=lastDocs.map(d=>({id:d.id,exists:true,data:()=>d.data}));cb({docs,size:docs.length,empty:!docs.length,docChanges:()=>[],metadata:{fromCache:false,hasPendingWrites:false}})}
+  const db={doc(path){return{path,async get(){const r=await req({t:'get',path});return{id:path.split('/').pop(),exists:!!(r&&r.exists),data:()=>r&&r.data,metadata:{fromCache:false,hasPendingWrites:false}}},
+      async set(data){const r=await req({t:'set',path,data});if(!r||!r.ok)throw{code:'invalid_argument',message:'저장 실패'}},onSnapshot(){return()=>{}}}},
+    collection(path){const q={limit:()=>q,where:()=>q,orderBy:()=>q,onSnapshot(cb){playerCbs.add(cb);setTimeout(()=>fire(cb),0);return()=>playerCbs.delete(cb)},async get(){return new Promise(r=>fire(r))}};return q}};
+  const user={id:async()=>me&&me.pid,me:async()=>({name:(me&&names[me.pid])||LS('gta_name')||'나'}),profiles:async ids=>Object.fromEntries(ids.map(i=>[i,{name:names[i]||''}])),isOwner:async()=>false,canEdit:async()=>false,can:async()=>true};
+  window.GTA_setName=n=>{n=String(n||'').trim().slice(0,12);if(!n)return;SS('gta_name',n);if(me)names[me.pid]=n;send({t:'name',name:n});dispatchEvent(new CustomEvent('gta-names',{detail:names}))};
+  window.GTA_getName=()=>LS('gta_name')||'';
+  window.claude={use:async name=>{if(!ready)ready=connect();const ok=await ready;if(!ok)return null;
+    if(name==='room'){let l=rooms.get('lobby');if(!l){l=makeRoom('lobby');rooms.set('lobby',l)}return l}if(name==='db')return db;if(name==='user')return user;return null}};
+})();
+
+</script>
 <script>
 {
 if(!window.THREE){document.getElementById('err').style.display='grid'}else{
@@ -2586,12 +2628,14 @@ async function netWritePlayer(){if(!NET.db||!NET.uid||NET.pwriting||!NET.dirty)r
 /* 내 저장(data/users/<내 id>/save): 나만 읽고 씀 */
 async function netSaveDb(d){if(!NET.db||!NET.uid||NET.saving)return;const js=JSON.stringify({...d,t:0});if(js===NET.lastSave)return;NET.saving=true;try{await NET.db.doc('data/users/'+NET.uid+'/save').set(d);NET.lastSave=js;NET.dbSave=d}catch(e){}NET.saving=false}
 function netToast(name,text){const el=document.getElementById('netToast'),d=document.createElement('div'),b=document.createElement('b');b.textContent=name;d.append(b,document.createTextNode(text));el.prepend(d);while(el.children.length>4)el.lastChild.remove();setTimeout(()=>d.remove(),6000)}
+async function netNamesUpdate(m){if(!m||typeof m!=='object')return;for(const id in m){const v=m[id];if(typeof v==='string'&&v)NET.names[id]=v.slice(0,24)}for(const r of NET.av.values()){r.tagKey=null;netTag(r)}}
+addEventListener('gta-names',e=>netNamesUpdate(e.detail));
 async function netResolveNames(ids){if(!NET.user||!ids.length)return;try{const ps=await NET.user.profiles(ids);for(const id of ids){const nm=ps&&ps[id]&&ps[id].name;if(nm)NET.names[id]=String(nm).slice(0,24)}for(const r of NET.av.values())netTag(r)}catch(e){}}
 /* ===== 서버 고르기: 공용(모두가 있는 로비) / 개인(코드로 만든 방) / 혼자 ===== */
 const NETKEYS=['v','x','y','z','f','s','r','ry','rl','d','w','pn','h'];
 async function netSwitch(mode,code,boot){if(mode==='private')code=String(code||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,8);
   NET.srv=mode==='private'?{mode,code}:{mode};NET.invTo=[];srvUi();
-  if(!NET.lobby){NET.room=null;netHud();return mode==='solo'}
+  NET.room=null;if(!NET.lobby){netHud();return mode==='solo'}
   if(NET.unsub){try{NET.unsub()}catch(e){}NET.unsub=null}if(NET.named){const n=NET.named;NET.named=null;try{await n.leave()}catch(e){}}
   for(const k of[...NET.av.keys()])netDrop(k);NET.lastP='';NET.seenHit={};
   /* 공개 서버가 아니면 로비에서 내 모습을 지움. 보낸 초대도 지움 */
@@ -2600,10 +2644,10 @@ async function netSwitch(mode,code,boot){if(mode==='private')code=String(code||'
   if(mode==='private'){try{NET.named=await NET.lobby.join('srv-'+code);NET.room=NET.named;const ch=NET.named;NET.unsub=ch.onPeers(c=>{if(NET.room===ch)netPeers(c.peers)},()=>{if(NET.room===ch){NET.room=null;netHud()}})}
     catch(e){NET.room=null;netHud();srvMsg('비공개 서버에 들어가지 못했어요. 잠시 뒤 다시 해 보세요.');return false}}
   else{NET.room=NET.lobby;netPeers(NET.lobby.peers())}
-  netHud();srvUi();if(!boot&&gameState==='play')netToast('서버',srvLabel()+'에 들어왔어요');return true}
+  NET.lastP='';NET.pT=0;netHud();srvUi();if(!boot&&gameState==='play')netToast('서버',srvLabel()+'에 들어왔어요');return true}
 function newCode(){const abc='abcdefghjkmnpqrstuvwxyz23456789';let c='';for(let i=0;i<6;i++)c+=abc[Math.floor(Math.random()*abc.length)];return c}
 function srvMsg(t){const e=document.getElementById('srvMsg');if(e)e.textContent=t||''}
-function netWhy(){return NET.lobby?'':'서버에 연결되지 않았어요. 이 게임 링크를 공유 메뉴로 공유받은 사람이 Claude에 로그인한 상태로 열어야 서버에 들어올 수 있어요.'}
+function netWhy(){return NET.lobby?'':window.GTA_WS?'게임 서버에 연결되지 않았어요. 잠시 뒤 다시 열어 보세요.':'서버에 연결되지 않았어요. 이 게임 링크를 공유 메뉴로 공유받은 사람이 Claude에 로그인한 상태로 열어야 서버에 들어올 수 있어요.'}
 function lobbyCount(){return NET.lobby?NET.lobby.peers().filter(p=>p.kind==='viewer').length:0}
 function srvUi(){const lb=srvLabel();const e=document.getElementById('pSrvInfo');if(e)e.textContent=lb;
   const now=document.getElementById('srvNow');if(now)now.textContent='지금: '+lb+(NET.lobby?'':' — '+netWhy());
@@ -2626,7 +2670,7 @@ document.getElementById('invYes').onclick=async()=>{const v=invPending;invPendin
   if(gameState==='menu')enterGame('private',v.c);else{await netSwitch('private',v.c);if(gameState==='pause')startPlay()}};
 document.getElementById('invNo').onclick=()=>{invPending=null;document.getElementById('invBox').classList.remove('on')};
 /* 플레이하기: 서버(공개 바로 입장 / 비공개 만들기) 또는 혼자 플레이 */
-async function enterGame(mode,code){const d=readSave();if(d)applySave(d);else newGame();startPlay();
+async function enterGame(mode,code){if(window.GTA_WS&&window.GTA_setName){const ni=document.getElementById('nickIn');if(ni&&ni.value.trim()){window.GTA_setName(ni.value);if(NET.uid)NET.names[NET.uid]=ni.value.trim().slice(0,12)}}const d=readSave();if(d)applySave(d);else newGame();startPlay();
   const ok=await netSwitch(mode,mode==='private'?(code||newCode()):undefined);
   if(mode!=='solo'&&!ok){netToast('서버',NET.lobby?'서버에 들어가지 못해 혼자 플레이로 시작했어요':'서버에 연결되지 않아 혼자 플레이로 시작했어요');await netSwitch('solo')}
   else if(mode==='private'&&!code)setTimeout(()=>netToast('서버','비공개 서버를 열었어요. Esc → 서버 · 친구 초대에서 친구를 불러 보세요'),400)}
@@ -2646,12 +2690,12 @@ function netAvatar(peer){let r=NET.av.get(peer.peer);if(r)return r;const n=makeN
   const tag=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthTest:false}));tag.scale.set(1.6,0.4,1);tag.renderOrder=999;scene.add(tag);
   r={R:n.R,P:n.P,tag,peer:peer.peer,by:peer.by,tx:0,ty:0,tz:0,tf:0,first:true,pn:0,ride:null,rideType:0,stars:0,seen:0};r.P.punch=0;r.P.pside=1;r.P.hurt=0;NET.av.set(peer.peer,r);netTag(r);return r}
 function netDrop(peerId){const r=NET.av.get(peerId);if(!r)return;scene.remove(r.R.root);scene.remove(r.tag);if(r.ride)scene.remove(r.ride.g);NET.av.delete(peerId)}
-function netPeers(list){const ids=[];for(const p of list){if(p.sameTab){NET.myPeer=p.peer;continue}if(p.kind!=='viewer')continue;const s=p.presence||{};if(typeof s.x!=='number')continue;
+function netPeers(list){const ids=[],live=new Set();for(const p of list){if(p.sameTab){NET.myPeer=p.peer;continue}if(p.kind!=='viewer')continue;const s=p.presence||{};if(typeof s.x!=='number')continue;live.add(p.peer);
     const r=netAvatar(p);r.by=p.by;r.isMe=p.isMe;r.tx=+s.x||0;r.ty=+s.y||0;r.tz=+s.z||0;r.tf=+s.f||0;r.ts=+s.s||0;r.rideType=s.r|0;r.ryaw=+s.ry||0;r.rlean=+s.rl||0;r.dead=!!s.d;r.stars=Math.max(0,Math.min(5,s.w|0));r.seen=performance.now();
     if((s.pn|0)!==r.pn){r.pn=s.pn|0;if(!r.first)startPunch(r.P)}r.first&&(r.P.pos.set(r.tx,r.ty,r.tz),r.P.face=r.tf);r.first=false;netTag(r);if(p.by&&!NET.names[p.by])ids.push(p.by);
     /* 나를 때렸다는 표시(presence.h) → 내가 맞음. 남이 보낸 값이라 피해량은 제한 */
     const h=s.h;if(h&&typeof h==='object'&&h.to===NET.myPeer&&(h.n|0)>(NET.seenHit[p.peer]|0)){NET.seenHit[p.peer]=h.n|0;if(!P.dead&&!bike.riding&&Math.hypot(r.P.pos.x-P.pos.x,r.P.pos.z-P.pos.z)<4){hurtPlayer(Math.max(1,Math.min(3,h.d|0)),r.P.pos,4)}}}
-  for(const k of[...NET.av.keys()])if(!list.some(p=>p.peer===k))netDrop(k);if(ids.length)netResolveNames([...new Set(ids)]);
+  for(const k of[...NET.av.keys()])if(!live.has(k))netDrop(k);if(ids.length)netResolveNames([...new Set(ids)]);
   netHud()}
 function srvLabel(){const s=NET.srv;return s.mode==='private'?'비공개 서버':s.mode==='solo'?'혼자 플레이':'공개 서버'}
 function netHud(){const hud=document.getElementById('netHud');if(!NET.room){hud.classList.remove('on');return}hud.classList.add('on');hud.innerHTML='<i></i>';hud.append(srvLabel()+' · '+(NET.av.size+1)+'명')}
@@ -2660,7 +2704,7 @@ function netMelee(reach,cone,fx,fz){if(!NET.room)return;for(const r of NET.av.va
     if(d<reach+0.2&&d>0.01&&(dx*fx+dz*fz)/d>cone&&Math.abs(r.P.pos.y-P.pos.y)<1.2){NET.hitN++;NET.hitOut={to:r.peer,n:NET.hitN,d:reach>2.5?3:reach>1.7?2:1};r.P.hurt=0.35;fxBurst(r.P.pos.x,r.P.pos.y+1.2,r.P.pos.z,8,'hit');sfx('hit');break}}}
 function netTick(dt){if(!NET.room)return;const now=performance.now();
   /* 내 상태 보내기: 초당 10번, 바뀐 것만 */
-  NET.pT-=dt;if(NET.pT<=0){NET.pT=0.1;const r2=v=>Math.round(v*100)/100;const s={v:1,x:r2(P.pos.x),y:r2(P.pos.y),z:r2(P.pos.z),f:r2(P.face),s:r2(Math.hypot(P.vel.x,P.vel.z)),r:bike.riding?(bike.cycle?2:1):0,ry:r2(bike.yaw||0),rl:r2(bike.lean||0),d:P.dead?1:0,w:wanted,pn:NET.pn|0,h:NET.hitOut};
+  NET.pT-=dt;if(!(NET.pT>0)){NET.pT=0.1;const r2=v=>Math.round(v*100)/100;const s={v:1,x:r2(P.pos.x),y:r2(P.pos.y),z:r2(P.pos.z),f:r2(P.face),s:r2(Math.hypot(P.vel.x,P.vel.z)),r:bike.riding?(bike.cycle?2:1):0,ry:r2(bike.yaw||0),rl:r2(bike.lean||0),d:P.dead?1:0,w:wanted,pn:NET.pn|0,h:NET.hitOut};
     const js=JSON.stringify(s);if(js!==NET.lastP){NET.lastP=js;NET.room.presence(s).catch(()=>{})}}
   if(P.punch>0&&!NET.wasPunch)NET.pn=(NET.pn|0)+1;NET.wasPunch=P.punch>0;
   for(const r of NET.av.values()){const R=r.R,p=r.P;if(now-r.seen>15000){R.root.visible=false;r.tag.visible=false;continue}
@@ -2675,7 +2719,7 @@ function netTick(dt){if(!NET.room)return;const now=performance.now();
       if(r.dead){R.root.rotation.x=-1.45;R.root.position.y=p.pos.y+0.12}else R.root.rotation.x=0}
     r.tag.position.set(p.pos.x,p.pos.y+(r.rideType?2.45:2.25),p.pos.z)}
   /* 공개 기록은 15초마다(바뀌었을 때만) */
-  NET.wT-=dt;if(NET.wT<=0){NET.wT=15;netWritePlayer()}}
+  NET.wT-=dt;if(!(NET.wT>0)){NET.wT=15;netWritePlayer()}}
 /* 서버의 모든 플레이어 기록: 순위·최근 소식·그을음 자국 */
 function netPlayersSnap(snap){NET.players=snap.docs.map(d=>({id:d.id,...(d.data()||{})}));const ids=[];
   for(const pl of NET.players){if(pl.id!==NET.uid&&!NET.names[pl.id])ids.push(pl.id);
@@ -2684,7 +2728,7 @@ function netPlayersSnap(snap){NET.players=snap.docs.map(d=>({id:d.id,...(d.data(
     if(Array.isArray(pl.events)&&pl.id!==NET.uid)for(const e of pl.events.slice(-20)){if(!e||!EVK.includes(e.k)||(e.s||'public')!==netSrvKey())continue;const key=pl.id+':'+(+e.t);if(NET.evSeen.has(key))continue;NET.evSeen.add(key);if(+e.t>NET.boot&&gameState==='play'){const tx=evText(e);if(tx)setTimeout(()=>netToast(netName(pl.id),tx),0)}}}
   if(ids.length)netResolveNames(ids);if(lapApp==='online')showApp('online')}
 function netApp(body){const box=document.createElement('div');box.className='onl';body.append(box);const h=(t)=>{const e=document.createElement('h4');e.textContent=t;box.append(e)},row=(a,b,me)=>{const r=document.createElement('div');r.className='r'+(me?' me':'');const x=document.createElement('span'),y=document.createElement('small');x.textContent=a;y.textContent=b;r.append(x,y);box.append(r)};
-  if(!NET.room&&!NET.db){const p=document.createElement('p');p.textContent='지금은 서버에 연결되지 않았어요. 혼자 하기로 계속돼요. (로그인한 상태로, 공유받은 링크로 들어오면 연결돼요)';box.append(p);return}
+  if(!NET.room&&!NET.db){const p=document.createElement('p');p.textContent='지금은 서버에 연결되지 않았어요. 혼자 플레이로 계속돼요.'+(window.GTA_WS?'':' (로그인한 상태로, 공유받은 링크로 들어오면 연결돼요)');box.append(p);return}
   {const p=document.createElement('p');p.textContent='지금 서버: '+srvLabel()+(NET.srv.mode==='private'?' — Esc → 서버 · 친구 초대에서 친구를 부를 수 있어요':'')+'  (서버 바꾸기: Esc → 서버)';box.append(p)}
   h('지금 접속 중');row((NET.names[NET.uid]||'나')+' (나)',wanted?'★'.repeat(wanted):'',true);for(const r of NET.av.values())row(r.isMe?'나 (다른 창)':r.by?netName(r.by):'손님',r.stars?'★'.repeat(r.stars):'');
   const pl=NET.players.slice();h('부자 순위');pl.sort((a,b)=>((+b.cash||0)+(+b.bank||0))-((+a.cash||0)+(+a.bank||0)));pl.slice(0,8).forEach((q,i)=>row(`${i+1}. ${q.id===NET.uid?'나':netName(q.id)}`,won((+q.cash||0)+(+q.bank||0)),q.id===NET.uid));
@@ -2734,7 +2778,8 @@ function startPlay(){gameState='play';menuEl.classList.remove('on');document.bod
   if(matchMedia('(pointer:fine)').matches&&cv.requestPointerLock){try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}}}
 function pauseGame(){if(gameState!=='play')return;try{AC&&AC.suspend()}catch(e){}if(laptopOpen){laptopOpen=false;lapEl.classList.remove('on');lap3.visible=false}gameState='pause';showMenu(true)}
 function panels(id){menuEl.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id===id));menuEl.querySelector('.mm').style.visibility=id?'hidden':'visible'}
-document.getElementById('mContinue').onclick=()=>{document.getElementById('playMain').hidden=false;document.getElementById('playSrv').hidden=true;srvUi();panels('playPanel')};
+{const ni=document.getElementById('nickIn');ni.addEventListener('keydown',e=>e.stopPropagation());ni.addEventListener('change',()=>{if(window.GTA_setName){window.GTA_setName(ni.value);if(NET.uid)NET.names[NET.uid]=ni.value.trim().slice(0,12)}})}
+document.getElementById('mContinue').onclick=()=>{if(window.GTA_WS){const r=document.getElementById('nickRow');r.hidden=false;const ni=document.getElementById('nickIn');if(!ni.value)ni.value=window.GTA_getName()}document.getElementById('playMain').hidden=false;document.getElementById('playSrv').hidden=true;srvUi();panels('playPanel')};
 /* 자동 저장: 10초마다, 메뉴 열 때, 창 닫거나 숨길 때 */
 setInterval(()=>{if(gameState==='play'&&!P.dead)saveGame()},10000);
 addEventListener('pagehide',()=>{if(gameState!=='menu')saveGame()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&gameState!=='menu')saveGame()});
