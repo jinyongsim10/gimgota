@@ -2239,9 +2239,11 @@ function updateBarks(n,dt,od){
   /* 플레이어가 이 학생 쪽을 보고 있나(캐릭터·카메라 방향) */
   const fx=Math.sin(P.face),fz=Math.cos(P.face),cx2=-Math.sin(camYaw),cz2=-Math.cos(camYaw);
   const lookDot=Math.max((-pdx*fx-pdz*fz),(-pdx*cx2-pdz*cz2))/Math.max(od,1e-3);
-  const pv2=Math.hypot(P.vel.x,P.vel.z),pmove=pv2>0.6&&((pdx*P.vel.x+pdz*P.vel.z)/(Math.max(od,1e-3)*pv2))>0.25;n.near=od<3.2&&pmove?n.near+dt:Math.max(0,n.near-dt*2);n.look=od<5&&lookDot>0.85&&n.wait>0?n.look+dt:Math.max(0,n.look-dt);
+  const pv2=Math.hypot(P.vel.x,P.vel.z),pmove=pv2>0.6&&((pdx*P.vel.x+pdz*P.vel.z)/(Math.max(od,1e-3)*pv2))>0.25;
+  /* 들이대기: 다가오거나, 바로 앞(2.2m 안)에서 쳐다보며 서 있기만 해도 쌓임. 아주 가까우면 두 배 */
+  const inFace=od<2.2&&lookDot>0.45&&!P.pick;n.near=od<3.2&&(pmove||inFace)?n.near+dt*(od<1.5?2:1):Math.max(0,n.near-dt*2);n.look=od<5&&lookDot>0.85&&n.wait>0?n.look+dt:Math.max(0,n.look-dt);
   if(!n.eng&&n.cool<=0){
-    if(n.near>2.6||(n.rough&&n.look>1.3)){n.eng=true;n.step=0;n.say=0;n.glance=!(n.near>2.6)}}
+    if(n.near>1.4||(n.rough&&n.look>1.3)){n.eng=true;n.step=0;n.say=0;n.glance=!(n.near>1.4);if(n.conv)endConv(n.conv)}}
   if(n.eng){n.say-=dt;
     if(od>7){n.eng=false;n.cool=8;const L=n.rough?LEAVE_ROUGH:LEAVE_CALM;bark(n,L[Math.floor(rnd()*L.length)]);return}
     if(n.say<=0&&barkT<=0){const L=n.teacher?TEACH:n.glance?ROUGH_GLANCE:(n.rough?ROUGH:CALM);const tx=L[Math.min(n.step,L.length-1)];bark(n,tx);n.step++;n.say=lineDur(tx)+1.6+rnd();
@@ -2476,7 +2478,7 @@ const CHAT_TT=[
  [[0,'요즘 애들 운동장에서 오토바이 타던데요.'],[1,'학생부장님이 보시면 큰일 나겠네요.'],[0,'그러게요. 한번 말씀드려야겠어요.']],
  [[0,'이번 시험 문제 다 내셨어요?'],[1,'아직이요. 이번 주까지 내야죠.']]];
 const convs=[];let convScanT=0;
-const chatOk=n=>!n.dead&&!(n.down>0)&&!n.carried&&!(n.fight>0)&&!(n.flee>0)&&!n.eng&&!n.returning&&!(n.hunt&&wanted>0)&&walkers.includes(n);
+const chatOk=n=>!n.dead&&!(n.down>0)&&!n.carried&&!(n.fight>0)&&!(n.flee>0)&&!n.eng&&!n.pickNotice&&!n.returning&&!(n.hunt&&wanted>0)&&walkers.includes(n);
 const canChat=n=>chatOk(n)&&!n.conv&&!n.boss&&!n.extra&&!n.vendor&&!n.gangMember&&!n.toBike&&!n.home&&!n.visit&&!(n.chatCool>0)&&!(n.stag>0);
 function startConv(a,b){if(b.teacher&&!a.teacher){const q=a;a=b;b=q}const pool=a.teacher&&b.teacher?CHAT_TT:a.teacher?CHAT_T:CHAT_S;
   const c={a,b,lines:pick(pool),i:-1,t:0,ready:false,wait:8,spk:null};a.conv=b.conv=c;for(const n of[a,b]){n.target=null;n.wait=0;if(!n.pitch)n.pitch=n.teacher?0.8:0.8+rnd()*0.5}convs.push(c)}
@@ -2703,10 +2705,35 @@ function drawMoney(){moneyEl.textContent=won(P.money)}drawMoney();
 function coin(){const a=ac();if(!a)return;const t=a.currentTime;[[1318,0],[1760,0.07],[2637,0.14]].forEach(([f,d])=>{const o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f;
   g.gain.setValueAtTime(0.0001,t+d);g.gain.exponentialRampToValueAtTime(0.22,t+d+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+d+0.28);o.connect(g).connect(OUT(a));o.start(t+d);o.stop(t+d+0.3)})}
 function lootTarget(){const n=downedNear(1.7);return n&&n.dead?n:null}
+/* ===== 소매치기: 이야기 중인 사람 뒤로 몰래 다가가 G. 등 뒤일수록 잘 됨, 대화 상대가 이쪽을 보고 있으면 잘 들킴. 들키면 바로 '뭐 하냐!' 하고 덤빔 ===== */
+function pickTarget(){if(P.carry||P.loot>0||P.pick||bike.riding||P.dead||!P.ground)return null;let best=null,bd=1.55;
+  const cand=[];for(const c of convs)if(c.ready)cand.push(c.a,c.b);for(const n of talkers)if(n.group&&!n.group.done&&!n.returning)cand.push(n);
+  {for(const n of cand){if(n.picked||n.dead||n.vendor||n.down>0)continue;const d=Math.hypot(n.P.pos.x-P.pos.x,n.P.pos.z-P.pos.z);if(d<bd&&Math.abs(n.P.pos.y-P.pos.y)<0.8){bd=d;best=n}}}return best}
+const pickMates=n=>n.conv?[n.conv.a===n?n.conv.b:n.conv.a]:n.group?n.group.who.filter(x=>x!==n):[];
+function pickChance(n){const dx=P.pos.x-n.P.pos.x,dz=P.pos.z-n.P.pos.z,d=Math.hypot(dx,dz)||1;
+  const front=(Math.sin(n.P.face)*dx+Math.cos(n.P.face)*dz)/d;let k=0.55-front*0.3;                       /* 등 뒤면 +, 정면이면 - */
+  for(const o of pickMates(n)){const ox=P.pos.x-o.P.pos.x,oz=P.pos.z-o.P.pos.z,od=Math.hypot(ox,oz)||1;if((Math.sin(o.P.face)*ox+Math.cos(o.P.face)*oz)/od>0.5){k-=0.2;break}}   /* 대화 상대가 나를 보고 있음 */
+  if(n.teacher)k-=0.15;if(n.rough)k-=0.05;if(FOCUS&&FOCUS.on)k+=0.15;if(Math.hypot(P.vel.x,P.vel.z)>2)k-=0.15;return Math.max(0.12,Math.min(0.88,k))}
+function startPick(n){const ok=Math.random()<pickChance(n);P.pick={n,t:0,dur:1.7,ok,failAt:0.35+Math.random()*1.0};P.vel.set(0,0,0);P.face=Math.atan2(n.P.pos.x-P.pos.x,n.P.pos.z-P.pos.z);sfx('swing',0.08)}
+function pickTick(dt){const K=P.pick;if(!K)return;const n=K.n;K.t+=dt;if(K.t>0.2&&Math.hypot(P.vel.x,P.vel.z)>1.6){P.pick=null;showSub('','손을 뺐다.');subTimer=1;return}P.vel.multiplyScalar(0.5);
+  const d=Math.hypot(n.P.pos.x-P.pos.x,n.P.pos.z-P.pos.z);
+  if(n.dead||n.down>0||d>3||P.dead||bike.riding||P.carry){P.pick=null;return}
+  if(!K.ok&&K.t>=K.failAt){P.pick=null;pickCaught(n);return}
+  if(K.t>=K.dur){P.pick=null;n.picked=true;const amt=n.teacher?10000+Math.floor(rnd()*5)*5000:2000+Math.floor(rnd()*11)*1000;earned+=amt;P.money+=amt;drawMoney();coin();
+    popEl.textContent='+'+won(amt);popEl.style.color='';popEl.classList.remove('on');void popEl.offsetWidth;popEl.classList.add('on');if(barkT<=0){showSub('','슬쩍 성공. 눈치 못 챘다.');subTimer=1.8};setTimeout(saveGame,600)}}
+function pickCaught(n){const mates=pickMates(n),o=mates[0]||null;if(n.conv)endConv(n.conv);if(n.group&&!n.group.done)disband(n.group);n.picked=true;n.pickNotice=true;setTimeout(()=>{n.pickNotice=false},20000);
+  n.P.face=Math.atan2(P.pos.x-n.P.pos.x,P.pos.z-n.P.pos.z);n.eng=false;n.mode='fight';n.fight=10;n.flee=0;n.stag=0;
+  npcSay(n,n.teacher?pick(['지금 선생님 주머니에 손 넣었니?!','이 녀석 봐라! 거기 서!','소매치기?! 교무실로 와!']):pick(['야! 뭐 하냐?!','너 지금 내 주머니 뒤졌냐?','이 도둑놈이?!','손 안 빼냐? 죽었다 너.']));
+  sfx('hit',0.3);shake=Math.max(shake,0.2);
+  if(n.teacher){setWanted(Math.max(wanted,1));addHeat(4)}else addHeat(2);
+  if(o&&!o.dead&&(o.rough||o.teacher)&&rnd()<0.6){o.mode='fight';o.fight=8;o.flee=0;o.pickNotice=true;setTimeout(()=>{o.pickNotice=false},20000)}}
+function pickPose(){const K=P.pick;if(!K)return;const t=K.t,k=Math.min(1,t/0.25),r=Math.sin(t*9)*0.08*k;
+  hips.position.y-=0.1*k;spine.rotation.x+=0.28*k;neck.rotation.x-=0.1*k;AR.sh.rotation.x=-0.65*k+r;AR.sh.rotation.z=0.08;AR.el.rotation.x=-0.75*k;AR.fing.rotation.z=-AR.s*0.5;AL.sh.rotation.x=-0.25*k;AL.el.rotation.x=-0.3*k}
 function lootTick(dt){
-  const near=!P.carry&&!(P.loot>0)?lootTarget():null;
-  const txt=HJ||LP?'':bike.riding&&bike.cycle?'[E] 내리기  W 페달  Shift 힘껏 밟기  Space 급정거  C 점프':bike.riding?'[E] 내리기  Shift 부스터  Space 드리프트  Q 윌리  C 점프  공중에서 Q 뒤로·X 앞으로 회전':wardrobeNear()?'[E] 옷장 열기':jacketNear()?'[E] 옷 가게 (학잠·모자·안경)':dealerNear()?dealerTxt():fountNear()&&!P.carry?(COIN.t>0?'퐁당...':'[E] 분수대에 동전 던지기 — '+won(COIN_PRICE)+(P.money<COIN_PRICE?'  (현금 부족)':'')):vendorNear()?'[E] 오토바이 사기 — '+won(BIKE_PRICE)+(P.money<BIKE_PRICE?'  (현금 부족)':''):bikeNear()&&!P.carry?(bikeNear().npc?(bikeNear().cycle?'[E] 자전거 뺏기':'[E] 오토바이 뺏기'):bikeNear().cycle?(bikeNear().locked?'[E] 자물쇠 따기':'[E] 자전거 타기'):bikeNear().forSale&&vendor&&!vendor.dead?'[E] 오토바이 훔치기':'[E] 오토바이 타기'):P.loot>0?'주머니 뒤지는 중...':P.carry?'[E] 내려놓기':near?(near.looted?'[E] 들기':'[G] 주머니 털기   [E] 들기'):'';
+  const near=!P.carry&&!(P.loot>0)?lootTarget():null,pickT=near?null:pickTarget();pickTick(dt);
+  const txt=HJ||LP?'':bike.riding&&bike.cycle?'[E] 내리기  W 페달  Shift 힘껏 밟기  Space 급정거  C 점프':bike.riding?'[E] 내리기  Shift 부스터  Space 드리프트  Q 윌리  C 점프  공중에서 Q 뒤로·X 앞으로 회전':wardrobeNear()?'[E] 옷장 열기':jacketNear()?'[E] 옷 가게 (학잠·모자·안경)':dealerNear()?dealerTxt():fountNear()&&!P.carry?(COIN.t>0?'퐁당...':'[E] 분수대에 동전 던지기 — '+won(COIN_PRICE)+(P.money<COIN_PRICE?'  (현금 부족)':'')):vendorNear()?'[E] 오토바이 사기 — '+won(BIKE_PRICE)+(P.money<BIKE_PRICE?'  (현금 부족)':''):bikeNear()&&!P.carry?(bikeNear().npc?(bikeNear().cycle?'[E] 자전거 뺏기':'[E] 오토바이 뺏기'):bikeNear().cycle?(bikeNear().locked?'[E] 자물쇠 따기':'[E] 자전거 타기'):bikeNear().forSale&&vendor&&!vendor.dead?'[E] 오토바이 훔치기':'[E] 오토바이 타기'):P.loot>0?'주머니 뒤지는 중...':P.carry?'[E] 내려놓기':near?(near.looted?'[E] 들기':'[G] 주머니 털기   [E] 들기'):P.pick?'몰래 주머니 뒤지는 중... (움직이면 멈춤)':pickT?'[G] 몰래 주머니 털기'+(pickChance(pickT)>0.55?'  (등 뒤라 들킬 위험 낮음)':'  (들킬 수 있음)'):'';
   if(promptEl.textContent!==txt){promptEl.textContent=txt;promptEl.classList.toggle('on',!!txt)}
+  if(wantLoot&&!near&&pickT){wantLoot=false;startPick(pickT)}
   if(wantLoot){wantLoot=false;if(near&&!near.looted&&P.ground){P.loot=1.2;P.lootT=near;P.vel.set(0,0,0);
       const dx=near.P.pos.x-P.pos.x,dz=near.P.pos.z-P.pos.z;P.face=Math.atan2(dx,dz)}
     else if(near&&near.looted){showSub('','털 건 다 털었다.');subTimer=1.4}}
@@ -4481,7 +4508,7 @@ renderer.setAnimationLoop(()=>{if(gameState==='id'){idTick(Math.min(clock.getDel
   const fl=floorAt(P.pos.x,P.pos.z,P.pos.y);P.vy-=16*dt;P.pos.y+=P.vy*dt;
   if(P.pos.y<=fl){if(!P.ground&&P.vy<-3){P.land=0.25;fxBurst(P.pos.x,P.pos.y+0.05,P.pos.z,8,'dust')}P.pos.y=fl;P.vy=0;P.ground=true}else if(P.pos.y>fl+0.05)P.ground=false;
   }
-  gunTick(dt);animRig(PR,P,dt);if(!bike.riding){if(P.visY===undefined||!P.ground||Math.abs(P.pos.y-P.visY)>0.7)P.visY=P.pos.y;else P.visY+=(P.pos.y-P.visY)*Math.min(1,dt*16);PR.root.position.y+=P.visY-P.pos.y}else P.visY=P.pos.y;updateNPCs(dt);punchPose(PR,P);swordPose();gunPoseP();stompPose();carryPose();lootPose();laptopPose();hijackPose();lpPose();if(!laptopOpen&&P.weapon==='sword'&&!bike.riding)pSword.visible=true;if(bike.riding){pSword.visible=false;ridePose()}fxTick(dt*FOCUS.k);bikeFxTick(dt);npcBikeTick(dt*FOCUS.k);drawRadar(rdt);netTick(rdt);doorTick(rdt);mobileBtnTick(rdt);soundTick(dt);
+  gunTick(dt);animRig(PR,P,dt);if(!bike.riding){if(P.visY===undefined||!P.ground||Math.abs(P.pos.y-P.visY)>0.7)P.visY=P.pos.y;else P.visY+=(P.pos.y-P.visY)*Math.min(1,dt*16);PR.root.position.y+=P.visY-P.pos.y}else P.visY=P.pos.y;updateNPCs(dt);punchPose(PR,P);swordPose();gunPoseP();stompPose();carryPose();lootPose();pickPose();laptopPose();hijackPose();lpPose();if(!laptopOpen&&P.weapon==='sword'&&!bike.riding)pSword.visible=true;if(bike.riding){pSword.visible=false;ridePose()}fxTick(dt*FOCUS.k);bikeFxTick(dt);npcBikeTick(dt*FOCUS.k);drawRadar(rdt);netTick(rdt);doorTick(rdt);mobileBtnTick(rdt);soundTick(dt);
   if(P.fkick>0){const t=1-P.fkick/0.75,k=Math.min(1,t/0.18)*(P.fkick<0.12?P.fkick/0.12:1);
     LR.th.rotation.x=-1.55*k;LR.kn.rotation.x=0.05;LR.ft.rotation.x=-0.3*k;LL.th.rotation.x=-0.5*k;LL.kn.rotation.x=1.8*k;
     spine.rotation.x=-0.45*k;neck.rotation.x=0.35*k;hips.rotation.y=-0.35*k;spine.rotation.y=0.3*k;
