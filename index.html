@@ -2506,7 +2506,14 @@ function lootTick(dt){
   if(P.loot>0){P.loot-=dt;P.vel.multiplyScalar(0.5);if(P.loot<=0){const n=P.lootT;n.looted=true;
       let amt=n.boss?300000:n.vendor?40000+Math.floor(rnd()*7)*10000:n.teacher||n.gangMember?15000+Math.floor(rnd()*7)*5000:(rnd()<0.15?0:1000+Math.floor(rnd()*15)*1000);
       if(n.boss&&!P.hasSword){P.hasSword=true;drawWeap();setTimeout(saveGame,800);setTimeout(()=>{showSub('','대검을 얻었다!  Tab 또는 2번으로 꺼내기');subTimer=3.2;sfx('slash',0.8)},700)}
-      if(amt>0){earned+=amt;P.money+=amt;drawMoney();coin();popEl.textContent='+'+won(amt);popEl.classList.remove('on');void popEl.offsetWidth;popEl.classList.add('on')}
+      /* 가끔 돈 대신 탄약·수류탄이 나옴 (폭주족·선생님이 더 잘 나옴). 꽉 차 있거나 우지가 없으면 그냥 돈 */
+      let got=false;if(!n.boss&&!n.vendor&&rnd()<(n.gangMember?0.35:n.teacher?0.28:0.2)){const opt=[];if(P.uzi&&P.ammoRes<AMMO_MAX)opt.push('ammo','ammo');if(P.grenades<GREN_MAX)opt.push('gren');
+        if(opt.length){const k=opt[Math.floor(rnd()*opt.length)];let txt;
+          if(k==='ammo'){const a=Math.min(AMMO_MAX-P.ammoRes,(2+Math.floor(rnd()*5))*8);P.ammoRes+=a;txt='+ 우지 탄약 '+a+'발';gunClick(1800,0.25);gunClick(2600,0.18,0.07)}
+          else{P.grenades++;txt='+ 수류탄 1개';gunClick(1400,0.25);gunClick(900,0.2,0.08)}
+          amt=0;got=true;drawWeap();setTimeout(saveGame,800);popEl.textContent=txt;popEl.classList.remove('on');void popEl.offsetWidth;popEl.classList.add('on');showSub('',k==='ammo'?'탄약을 챙겼다.':'수류탄을 챙겼다.');subTimer=1.6}}
+      if(got){}
+      else if(amt>0){earned+=amt;P.money+=amt;drawMoney();coin();popEl.textContent='+'+won(amt);popEl.classList.remove('on');void popEl.offsetWidth;popEl.classList.add('on')}
       else{showSub('','빈털터리네.');subTimer=1.4}}}}
 function lootPose(){if(!(P.loot>0))return;const t=1-P.loot/1.2,k=Math.min(1,t/0.2,P.loot/0.2),dig=Math.sin(t*22)*0.25*k;
   hips.position.y-=0.42*k;LL.th.rotation.x=-1.25*k;LL.kn.rotation.x=2.1*k;LL.ft.rotation.x=-0.6*k;LR.th.rotation.x=-0.4*k;LR.kn.rotation.x=1.9*k;LR.ft.rotation.x=0.4*k;
