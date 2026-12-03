@@ -491,7 +491,7 @@ function GE(ax,az){scene.add=_add;const g=new THREE.Group();g.position.set(ax,0,
   _buf.forEach(o=>{if(o.userData.foot){scene.add(o);return}o.position.x-=ax;o.position.z-=az;g.add(o)});scene.add(g);_buf=null;return g}
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.5:2));
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=matchMedia('(pointer:coarse)').matches?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
 stage.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
 const DAY={sky:0xbfdcea,fog:0xbfdcea},NIGHT={sky:0x0d1824,fog:0x0d1824};
@@ -1615,6 +1615,87 @@ let HIST=null;
   box(0.08,1.2,0.08,MS(0x5a5550,.6,.4),FX+3.4,y0+0.6,FZ+1.2);box(0.6,0.45,0.04,MS(0xe8e4da,.7),FX+3.4,y0+1.35,FZ+1.22);
   HIST.fount={x:FX,z:FZ,y:y0,R};labels.push({name:'분수대',p:new THREE.Vector3(FX,y0+4,FZ)})}
 }
+/* ===== 구매점(사진 기준): 본관 오른쪽 옆, 'ㅓ' 모양 붉은 벽돌 단층. 긴 동(남북)의 박공 끝이 운동장 쪽을 보고, 가운데에서 본관 쪽으로 짧은 날개가 튀어나옴.
+   초록 기와 박공지붕, 벽돌 기둥 사이 키 큰 창(쇠창살), 앞 박공에 흰 셔터문, 옆에 파란 아치 캐노피 출입구, 둥근 회양목·배롱나무 ===== */
+{const G=TH,MS=(c,r,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m}),SH=new THREE.Group();scene.add(SH);
+ const BX0=32,BX1=42,BZ0=-70,BZ1=-38,BCX=(BX0+BX1)/2,BCZ=(BZ0+BZ1)/2,SX0=23.9,SZ0=-58,SZ1=-50,WH=4.3,PITCH=0.42,OV=0.5,TOP=G+WH;
+ /* 벽돌 재질은 하나만(텍스처 1장), 대신 상자의 UV를 미터 단위로 늘려서 크기에 맞춤 → 메모리·그리기 절약 */
+ const BT=wallBrickTex.clone();BT.needsUpdate=true;BT.wrapS=BT.wrapT=THREE.RepeatWrapping;BT.repeat.set(1/BRICK_TILE,1/BRICK_TILE);const BRK=new THREE.MeshStandardMaterial({map:BT,roughness:.92});
+ const mUV=(geo,w,h,d)=>{const uv=geo.attributes.uv,dims=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];for(let f=0;f<6;f++)for(let k=0;k<4;k++){const i=f*4+k;uv.setXY(i,uv.getX(i)*dims[f][0],uv.getY(i)*dims[f][1])}uv.needsUpdate=true;return geo};
+ const brickM=()=>BRK;
+ const bAdd=(geo,m,x,y,z,ry)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);if(ry)o.rotation.y=ry;o.castShadow=o.receiveShadow=true;SH.add(o);return o};
+ const gray=MS(0xa7a39b,.9),frameM=MS(0x34383c,.6,.3),sillM=MS(0xc9c4b8,.85),barM=MS(0x1b1d1f,.5,.6),backM=MS(0x12151a,.95),pipeM=MS(0x8d9094,.5,.5);
+ const glassM=new THREE.MeshStandardMaterial({color:0x2c3f52,roughness:.08,metalness:.5,transparent:true,opacity:.78});glassM.userData.pane=1;
+ /* 벽 몸통(면마다 벽돌 크기 맞춤) + 회색 굽돌 */
+ const body=(w,d,x,z)=>{const m=new THREE.Mesh(mUV(new THREE.BoxGeometry(w,WH,d),w,WH,d),BRK);m.position.set(x,G+WH/2,z);m.castShadow=m.receiveShadow=true;SH.add(m);
+   bAdd(new THREE.BoxGeometry(w+0.12,0.5,d+0.12),gray,x,G+0.25,z);const hb=new THREE.Mesh(new THREE.BoxGeometry(w,WH+0.3,d),new THREE.MeshBasicMaterial({visible:false}));hb.position.set(x,G+WH/2,z);hb.userData.solid=1;scene.add(hb)};
+ body(BX1-BX0,BZ1-BZ0,BCX,BCZ);body(BX0-SX0+0.3,SZ1-SZ0,(SX0+BX0+0.3)/2,(SZ0+SZ1)/2);
+ /* 창: 짙은 틀 + 유리(총으로 깨짐) + 십자 창살 + 세로 쇠창살 + 콘크리트 창턱 + 벽돌 인방. ax: 벽이 바라보는 방향 */
+ const win=(x,z,nx,nz,w=1.4,h=2.4,y0=G+0.95)=>{const ry=nx?Math.PI/2:0,ox=nx*0.02,oz=nz*0.02,yc=y0+h/2;
+   const bk=bAdd(new THREE.PlaneGeometry(w,h),backM,x+nx*0.005,yc,z+nz*0.005,ry);if(nx<0||nz<0)bk.rotation.y+=Math.PI;
+   const g=bAdd(new THREE.PlaneGeometry(w-0.1,h-0.1),glassM,x+ox*2,yc,z+oz*2,ry);g.userData.pane=1;g.castShadow=false;if(nx<0||nz<0)g.rotation.y+=Math.PI;
+   const fr=(a,b,dx,dy)=>bAdd(new THREE.BoxGeometry(nx?0.09:a,b,nx?a:0.09),frameM,x+nx*0.05+(nx?0:dx),yc+dy,z+nz*0.05+(nx?dx:0));
+   fr(w,0.08,0,h/2);fr(w,0.08,0,-h/2);fr(0.08,h,-w/2,0);fr(0.08,h,w/2,0);fr(0.05,h,0,0);fr(w,0.05,0,h*0.18);fr(w,0.05,0,-h*0.22);
+   for(let i=1;i<6;i++){const u=-w/2+i*w/6;bAdd(new THREE.BoxGeometry(nx?0.025:0.025,h-0.1,0.025),barM,x+nx*0.13+(nx?0:u),yc,z+nz*0.13+(nx?u:0))}
+   bAdd(new THREE.BoxGeometry(nx?0.22:w+0.25,0.09,nx?w+0.25:0.22),sillM,x+nx*0.1,y0-0.06,z+nz*0.1);
+   bAdd(new THREE.BoxGeometry(nx?0.08:w+0.3,0.22,nx?w+0.3:0.08),MS(0x7e3626,.9),x+nx*0.04,y0+h+0.14,z+nz*0.04)};
+ const pil=(x,z,nx,nz)=>bAdd(mUV(new THREE.BoxGeometry(nx?0.14:0.46,WH-0.5,nx?0.46:0.14),nx?0.14:0.46,WH-0.5,nx?0.46:0.14),PILM,x+nx*0.07,G+0.5+(WH-0.5)/2,z+nz*0.07);
+ const PILM=BRK;
+ /* 긴 동 양옆: 3.2m 간격 기둥 사이에 창. 서쪽은 날개가 붙는 가운데·출입구 칸은 비움 */
+ const NB=10,bay=(BZ1-BZ0)/NB;for(let i=0;i<=NB;i++){const z=BZ0+i*bay;pil(BX1,z,1,0);if(!(z>SZ0-0.3&&z<SZ1+0.3))pil(BX0,z,-1,0)}
+ for(let i=0;i<NB;i++){const z=BZ0+(i+0.5)*bay;win(BX1,z,1,0);const ent=i===NB-2;if(!(z>SZ0-1&&z<SZ1+1)&&!ent)win(BX0,z,-1,0)}
+ /* 날개 위·아래 면 창 2개씩, 본관 쪽 박공 끝 창 1개 */
+ for(const x of[26.2,29.6]){win(x,SZ1,0,1);win(x,SZ0,0,-1)}win(SX0,-54,-1,0,1.3,2.2);
+ /* 뒤 박공 끝 창 2개, 앞(운동장 쪽) 박공: 흰 셔터문 + 창 1개 */
+ win(BCX-2,BZ0,0,-1);win(BCX+2,BZ0,0,-1);win(BCX+2.6,BZ1,0,1);
+ {const c=document.createElement('canvas');c.width=128;c.height=128;const x=c.getContext('2d');x.fillStyle='#ecebe4';x.fillRect(0,0,128,128);for(let y=0;y<128;y+=8){x.fillStyle='#c9c7bd';x.fillRect(0,y,128,2);x.fillStyle='#fbfbf7';x.fillRect(0,y+3,128,2)}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1,3);const sh=bAdd(new THREE.BoxGeometry(2.6,2.9,0.08),new THREE.MeshStandardMaterial({map:t,roughness:.55,metalness:.2}),BCX-1.6,G+0.5+1.45,BZ1+0.06);
+  bAdd(new THREE.BoxGeometry(2.9,0.32,0.14),MS(0xe9e4d6,.7),BCX-1.6,G+3.55,BZ1+0.07);bAdd(new THREE.BoxGeometry(3.0,0.5,0.05),frameM,BCX-1.6,G+0.25,BZ1+0.04)}
+ /* 간판 */
+ {const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.fillStyle='#14305a';x.fillRect(0,0,512,128);x.strokeStyle='#e8eef6';x.lineWidth=6;x.strokeRect(8,8,496,112);
+  x.fillStyle='#fff';x.font='bold 64px "Black Han Sans",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('구 매 점',256,68);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
+  const sg=bAdd(new THREE.PlaneGeometry(2.4,0.6),new THREE.MeshStandardMaterial({map:t,roughness:.6}),BCX+2.6,G+3.95,BZ1+0.03);sg.userData.keep=1;
+  const s2=bAdd(new THREE.PlaneGeometry(1.8,0.45),new THREE.MeshStandardMaterial({map:t,roughness:.6}),BX0-0.03,G+3.95,BZ0+(NB-1.5)*bay,-Math.PI/2);s2.userData.keep=1}
+ /* 출입구: 유리 여닫이문 + 파란 아치 캐노피(흰 기둥) + 에어컨 실외기 */
+ {const ez=BZ0+(NB-1.5)*bay;bAdd(new THREE.BoxGeometry(0.1,2.5,1.9),frameM,BX0-0.04,G+0.5+1.25,ez);const dg=bAdd(new THREE.PlaneGeometry(1.7,2.3),glassM,BX0-0.1,G+0.5+1.2,ez,-Math.PI/2);dg.userData.pane=1;
+  bAdd(new THREE.BoxGeometry(0.04,2.3,0.04),frameM,BX0-0.11,G+0.5+1.2,ez);bAdd(new THREE.BoxGeometry(2.2,0.12,2.4),gray,BX0-1.1,G+0.06,ez);
+  const can=MS(0x6fb2e2,.25,.2);can.transparent=true;can.opacity=0.6;can.side=THREE.DoubleSide;const LEN=3.6,R=1.6;
+  const arch=bAdd(new THREE.CylinderGeometry(R,R,LEN,20,1,true,0,Math.PI),can,BX0-LEN/2,G+3.05,ez);arch.rotation.z=Math.PI/2;arch.castShadow=false;
+  for(const k of[-1,1]){for(const xx of[BX0-LEN+0.1,BX0-0.15]){const po=bAdd(new THREE.CylinderGeometry(0.055,0.055,3.05,10),MS(0xf4f4f2,.4,.4),xx,G+1.52,ez+k*(R-0.05));po.userData.keep=0}
+    const rail=bAdd(new THREE.BoxGeometry(LEN,0.08,0.08),MS(0xf4f4f2,.4,.4),BX0-LEN/2,G+3.05,ez+k*(R-0.03))}
+  for(let i=0;i<=4;i++){const rb=bAdd(new THREE.TorusGeometry(R,0.025,6,24,Math.PI),MS(0xf4f4f2,.4,.4),BX0-0.1-i*(LEN-0.2)/4,G+3.05,ez);rb.rotation.y=Math.PI/2}
+  for(const dz of[-2.6,2.3]){bAdd(new THREE.BoxGeometry(0.4,0.6,0.8),MS(0xd9dad6,.6,.2),BX0-0.25,G+0.3,ez+dz);const fan=bAdd(new THREE.CircleGeometry(0.22,16),barM,BX0-0.46,G+0.33,ez+dz,-Math.PI/2)}}
+ /* 홈통(빗물 관) */
+ for(const [x,z] of[[BX1+0.12,BZ1+0.12],[BX1+0.12,BZ0-0.12],[BX0-0.12,BZ0-0.12],[BX0-0.12,BZ1+0.12],[SX0-0.12,SZ1+0.12],[SX0-0.12,SZ0-0.12]])bAdd(new THREE.CylinderGeometry(0.06,0.06,WH,8),pipeM,x,G+WH/2,z);
+ /* 초록 기와 지붕: 기와 줄무늬 + 이끼 얼룩. 긴 동(용마루 남북) + 날개(용마루 동서, 조금 낮아서 긴 동 지붕에 파묻히며 골이 생김) */
+ const roofTex=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#5d7b4b';x.fillRect(0,0,256,256);
+   for(let i=0;i<600;i++){x.fillStyle=Math.random()<0.5?'rgba(150,170,90,.18)':'rgba(30,50,30,.18)';x.fillRect(Math.random()*256,Math.random()*256,3+Math.random()*10,2+Math.random()*5)}
+   for(let r=0;r<8;r++){x.fillStyle='rgba(25,40,25,.55)';x.fillRect(0,r*32+28,256,4);x.fillStyle='rgba(200,215,170,.18)';x.fillRect(0,r*32,256,3);for(let k=0;k<8;k++){x.fillStyle='rgba(25,40,25,.3)';x.fillRect(k*32+(r%2)*16,r*32,2,30)}}
+   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=ANI;return t})();
+ const RFM=new THREE.MeshStandardMaterial({map:roofTex,roughness:.85});roofTex.repeat.set(1/1.6,1/1.6);const rt2=roofTex.clone();rt2.needsUpdate=true;rt2.rotation=Math.PI/2;const RFM2=new THREE.MeshStandardMaterial({map:rt2,roughness:.85});const roofM=k=>k?RFM2:RFM,capM=MS(0x3e5a36,.8),T=Math.tan(PITCH);
+ {const half=(BX1-BX0)/2+OV,Ls=half/Math.cos(PITCH),len=BZ1-BZ0+OV*2,Y0=TOP-OV*T,rise=half*T,m=roofM(1);
+  for(const s of[-1,1]){const r=bAdd(mUV(new THREE.BoxGeometry(Ls,0.16,len),Ls,0.16,len),m,BCX+s*half/2,Y0+rise/2,BCZ);r.rotation.z=-s*PITCH}
+  bAdd(new THREE.BoxGeometry(0.34,0.2,len),capM,BCX,Y0+rise+0.06,BCZ);
+  /* 박공 세모벽(벽돌) */
+  const gT=(W,x,z,ry)=>{const sh=new THREE.Shape();sh.moveTo(-W/2,0);sh.lineTo(W/2,0);sh.lineTo(0,W/2*T);sh.lineTo(-W/2,0);const ge=new THREE.ExtrudeGeometry(sh,{depth:0.3,bevelEnabled:false});ge.translate(0,0,-0.15);
+    const o=bAdd(ge,BRK,x,TOP,z,ry);
+    const v=bAdd(new THREE.BoxGeometry(0.6,0.6,0.32),MS(0x2a2d30,.7),x,TOP+W/2*T*0.42,z,ry);return o};
+  gT(BX1-BX0,BCX,BZ1-0.15);gT(BX1-BX0,BCX,BZ0+0.15)}
+ {const half=(SZ1-SZ0)/2+OV,Ls=half/Math.cos(PITCH),x0=SX0-OV,x1=BCX-0.6,len=x1-x0,cz=(SZ0+SZ1)/2,Y0=TOP-OV*T,rise=half*T,m=roofM(0);
+  for(const s of[-1,1]){const r=bAdd(mUV(new THREE.BoxGeometry(len,0.16,Ls),len,0.16,Ls),m,(x0+x1)/2,Y0+rise/2,cz+s*half/2);r.rotation.x=s*PITCH}
+  bAdd(new THREE.BoxGeometry(len,0.2,0.34),capM,(x0+x1)/2,Y0+rise+0.06,cz);
+  const sh=new THREE.Shape(),W=SZ1-SZ0;sh.moveTo(-W/2,0);sh.lineTo(W/2,0);sh.lineTo(0,W/2*T);sh.lineTo(-W/2,0);const ge=new THREE.ExtrudeGeometry(sh,{depth:0.3,bevelEnabled:false});ge.translate(0,0,-0.15);
+  bAdd(ge,BRK,SX0+0.15,TOP,cz,Math.PI/2)}
+ /* 둥근 회양목 줄 + 분홍 배롱나무(사진) */
+ const bushM=MS(0x3d6e34,.95),bushM2=MS(0x4f8540,.95);
+ for(let z=BZ1-1.2;z>BZ1-9;z-=1.5){if(Math.abs(z-(BZ0+(NB-1.5)*bay))<2.4)continue;const b=bAdd(new THREE.SphereGeometry(0.62,10,8),z%3<1.5?bushM:bushM2,BX0-1.0,G+0.42,z);b.scale.y=0.7}
+ for(let x=BCX+0.6;x<BX1+0.6;x+=1.4){const b=bAdd(new THREE.SphereGeometry(0.55,10,8),bushM,x,G+0.38,BZ1+1.0);b.scale.y=0.7}
+ for(let z=BZ0+2;z<SZ0-1;z+=1.6){const b=bAdd(new THREE.SphereGeometry(0.55,10,8),bushM2,BX0-0.9,G+0.38,z);b.scale.y=0.7}
+ const pink=MS(0xd86aa8,.9),pink2=MS(0xe891c0,.9),leaf=MS(0x4c7a3a,.9),trunk=MS(0x8a7563,.7);
+ for(const [x,z] of[[BX0-1.6,SZ1+2.4],[BX0-1.6,SZ0-2.6],[BX1+1.5,BCZ+4]]){for(let k=0;k<3;k++){const tr=bAdd(new THREE.CylinderGeometry(0.05,0.08,2.2,6),trunk,x+(k-1)*0.18,G+1.1,z+(k%2)*0.12);tr.rotation.z=(k-1)*0.18}
+   for(let k=0;k<8;k++){const r=0.45+Math.random()*0.35,c=bAdd(new THREE.SphereGeometry(r,9,7),k<5?(k%2?pink:pink2):leaf,x+(Math.random()-.5)*1.6,G+2.1+Math.random()*1.0,z+(Math.random()-.5)*1.6);c.scale.y=0.75}}
+ mergeStatic(SH,[]);
+ labels.push({name:'구매점',p:new THREE.Vector3(BCX,G+9,BCZ)})}
 /* ===== 역사관 내부(사진 기준): 나무 마루, 흰 벽, 왼쪽 벽 따라 2층 가는 나무 계단 + 쇠 난간, 계단 옆 벽 가득 흑백 사진 액자, 천장에서 늘어진 흰 휘호 현수막,
    팔각 천창, 유리 진열장, 검은 전시 패널, 안쪽에 화강암 받침 위 설립자 송설당 동상 + 빨간 줄 차단봉 ===== */
 function buildHistInterior(MS,box,wIn,glass,frame,dark,conc){const {cx,cz,W,D,y0,fz,zB,T}=HIST;const F=y0+0.5,X0=cx-W/2+T,X1=cx+W/2-T,Z1=fz-T;
@@ -1737,6 +1818,19 @@ function buildHistInterior(MS,box,wIn,glass,frame,dark,conc){const {cx,cz,W,D,y0
  HIST.F=F;HIST.SL=SL;HIST.SB=SB;HIST.zE=zE;HIST.CE=CE;HIST.X0=X0;HIST.X1=X1;HIST.Z0=zB+T;HIST.Z1=Z1}
 
 /* ===== 자동차 트렁크: 자물쇠를 따면(자전거처럼) 뚜껑이 열리고 안에 현금·탄약이 있음 ===== */
+/* 성능: 움직이지 않는 부품(차체·실내 등 100개 넘는 조각)을 재질별로 한 덩어리로 합침 → 그리는 횟수(드로우콜)가 차 한 대당 100+ → 15개쯤 */
+function mergeStatic(root,keep){root.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(root.matrixWorld).invert(),keepS=new Set(keep),groups=new Map(),dead=[];
+  root.traverse(o=>{if(!o.isMesh||o.name==='strut'||o.userData.pane||o.userData.keep)return;for(let a=o.parent;a&&a!==root;a=a.parent)if(keepS.has(a))return;if(keepS.has(o))return;
+    const m=o.material;if(Array.isArray(m))return;const col=m.color?m.color.getHex():0,em=m.emissive?m.emissive.getHex():0;
+    const key=[m.type,col,m.roughness,m.metalness,m.map?m.map.uuid:'',m.transparent,m.opacity,m.side,em,m.emissiveMap?m.emissiveMap.uuid:''].join('|');
+    if(!groups.has(key))groups.set(key,{m,list:[],cs:false});const G=groups.get(key);G.list.push(o);if(o.castShadow)G.cs=true;dead.push(o)});
+  const mat=new THREE.Matrix4(),nm=new THREE.Matrix3();
+  for(const G of groups.values()){if(G.list.length<2){continue}let n=0;const parts=[];
+    for(const o of G.list){let ge=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();mat.multiplyMatrices(inv,o.matrixWorld);ge.applyMatrix4(mat);if(!ge.attributes.normal)ge.computeVertexNormals();parts.push(ge);n+=ge.attributes.position.count}
+    const pos=new Float32Array(n*3),nor=new Float32Array(n*3),uv=new Float32Array(n*2);let k=0;
+    for(const ge of parts){const c=ge.attributes.position.count;pos.set(ge.attributes.position.array,k*3);nor.set(ge.attributes.normal.array,k*3);if(ge.attributes.uv)uv.set(ge.attributes.uv.array.subarray(0,c*2),k*2);k+=c;ge.dispose()}
+    const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(pos,3));bg.setAttribute('normal',new THREE.BufferAttribute(nor,3));bg.setAttribute('uv',new THREE.BufferAttribute(uv,2));bg.computeBoundingSphere();
+    const mm=new THREE.Mesh(bg,G.m);mm.castShadow=G.cs;mm.receiveShadow=true;root.add(mm);for(const o of G.list)o.parent.remove(o)}}
 const CARS=[],CAR_HP=320;let G0CAR=0;   /* 차 내구도(오토바이 100의 3배 넘게) */
 function trunkFill(C){for(const o of C.items)C.g.remove(o);C.items=[];const r=Math.random(),k=C.kind=r<0.5?'cash':r<0.85?'ammo':'gren';const add=(m,x,y,z,ry)=>{m.position.set(x,y,z);if(ry)m.rotation.y=ry;m.castShadow=true;C.g.add(m);C.items.push(m)};
   if(k==='cash'){C.amt=(3+Math.floor(Math.random()*6))*10000;const bill=new THREE.MeshStandardMaterial({color:0xcbd8b3,roughness:.9}),band=new THREE.MeshStandardMaterial({color:0xd9b24c,roughness:.6});
@@ -1873,6 +1967,7 @@ function takeTrunk(C){const k=C.kind;let txt;
      p(new THREE.BoxGeometry(0.46,0.05,0.34),blk,0,0.89,1.5).rotation.x=0.3;for(const s of[-1,1]){p(new THREE.BoxGeometry(0.06,0.12,2.2),blk,s*(W/2+0.02),0.3,0);p(new THREE.BoxGeometry(0.03,0.16,0.4),blk,s*(W/2+0.005),0.6,-1.15)}
      for(const s of[-1,1]){const ex=p(new THREE.CylinderGeometry(0.045,0.05,0.16,12),chrome,s*0.35,0.3,-L/2-0.05);ex.rotation.x=Math.PI/2}
      for(const sx of[-1,1])for(const sz of[-1,1]){const fe=p(new THREE.CylinderGeometry(0.42,0.42,0.09,20,1,true,0,Math.PI),paint,sx*(W/2+0.07),0.34,sz*1.42,0,Math.PI/2);fe.material=paint.clone();fe.material.side=THREE.DoubleSide}}
+   mergeStatic(g,[door,lid,wheel,...wheels.map(w=>w.wo)]);
    g.updateMatrixWorld(true);const rear=new THREE.Vector3(0,0,-2.85).applyMatrix4(g.matrixWorld);
    const C={trunk:true,g,lid,pos:rear,state:'locked',t:0,items:[],kind:null,npc:null,door,sw,W,L,lights:[hlM,tlM],dash:[gM,sM],idx:CARS.length,col,wheels,yaw:ry||0,vx:0,vz:0,vy:0,f:0,air:false,pitch:0,roll:0,bodies:[],hp:sp?260:CAR_HP,maxHp:sp?260:CAR_HP,home:{x,z,yaw:ry||0},sp:!!sp,sd:SD,vmax:sp?42:27,acc:sp?16:9.5};trunkFill(C);CARS.push(C);return g}
  car(-56,ZC,0xf2f2f0,Math.PI/2);car(-44,ZC,0x2a2c30,Math.PI/2);car(16,ZC,0xc9ccd0,Math.PI/2);car(28,ZC,0xd0141a,Math.PI/2,true);
@@ -1966,6 +2061,9 @@ function carDrive(dt,C){{const x=C.g.position.x,z=C.g.position.z,R=4+Math.hypot(
     C.vx=fx*f+sx*s;C.vz=fz*f+sz*s;                       /* 옛 방향으로 다시 합침 → 차가 돌면 그만큼 옆 미끄럼이 생김 */
     const yr=f*Math.tan(ang)/2.84*(drifting?1.55:1);const ny=yaw+yr*dt;
     if(!blk(C.g.position.x,C.g.position.z,ny,C.g.position.y))C.yaw=ny;
+    if(C.sp&&hb&&Math.abs(s)>2.2&&Math.abs(f)>6){/* 슈퍼카 드리프트: 뒷바퀴 밑에서 불꽃이 길을 따라 튐 + 가끔 배기구 '펑' */
+      for(const sx of[-1,1]){const q=carLocal(C,sx*(C.W/2-0.06),0.08,-1.42);fxBurst(q.x,q.y,q.z,Math.random()<0.5?3:2,'spark')}
+      C.bfT=(C.bfT||0)-dt;if(C.bfT<=0){C.bfT=0.5+Math.random()*0.8;for(const sx of[-1,1]){const q=carLocal(C,sx*0.35,0.3,-C.L/2-0.18);puff(q.x,q.y,q.z,{fire:1,color:0xff8a30,s0:0.15,s1:0.55,life:0.18,vx:-fx*3,vz:-fz*3})}gunClick(140,0.25)}}
     if(hb&&Math.abs(s)>3.2&&Math.abs(f)>4){if(Math.random()<dt*40)fxBurst(C.g.position.x-fx*1.5,C.g.position.y+0.1,C.g.position.z-fz*1.5,1,'dust');C.skT=(C.skT||0)-dt;if(C.skT<=0){C.skT=0.28;sfx('stick',0.3)}}}
   C.f=f;
   /* 이동 + 벽·건물·다른 차 */
@@ -4503,7 +4601,7 @@ function spawnReplacement(sidIn){if(sidIn===undefined&&MIR.on&&!MIR.host)return 
   n.near=0;n.look=0;n.eng=false;n.step=0;n.say=0;n.cool=5;n.ko=0;n.dead=false;n.mode=null;n.downDur=1;n.hp=n.maxHp||3;n.stag=0;n.down=0;n.flee=0;n.fight=0;n.bumpCool=0;n.atkCool=0;
   n.P.punch=0;n.P.pside=1;n.P.hurt=0;n.R.root.rotation.order='YXZ';walkers.push(n);NPCS.push(n);return n}
 /* ===== 성능: 화면 해상도 자동 조절, 멀리 있는 학생은 얼굴 디테일·그림자 끔 ===== */
-let SHADOW_HALF=70;let prMax=Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.5:2),prCur=prMax,fAcc=0,fN=0,lodT=0;
+let SHADOW_HALF=70,shF=0;{const _rr=renderer.render.bind(renderer);renderer.render=(sc,cam)=>{if(sun.castShadow&&!sun.shadow.map)renderer.shadowMap.needsUpdate=true;_rr(sc,cam)}}let prMax=Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.5:2),prCur=prMax,fAcc=0,fN=0,lodT=0;
 function perfTick(rdt){cullTick(rdt);fAcc+=rdt;fN++;if(fAcc>1.2){const avg=fAcc/fN;fAcc=0;fN=0;
     if(avg>1/42&&prCur>1){prCur=Math.max(1,prCur-0.25);renderer.setPixelRatio(prCur);resize()}
     else if(avg<1/58&&prCur<prMax){prCur=Math.min(prMax,prCur+0.25);renderer.setPixelRatio(prCur);resize()}
@@ -4876,13 +4974,15 @@ const LD=(()=>{const el=document.getElementById('gtaLoad'),pg=document.getElemen
       on=true;doneF=false;t0=performance.now();minMs=ms;maxT=max;pg.style.transition='none';pg.style.width='0';void pg.offsetWidth;pg.style.transition='';el.classList.add('on');requestAnimationFrame(()=>el.classList.add('vis'));cancelAnimationFrame(raf);raf=requestAnimationFrame(step)},
     done(){doneF=true},get on(){return on}}})();
 const LDT=()=>3000+Math.random()*2000;LD.show(LDT());LD.done();
+/* 첫 로딩 화면 동안 셰이더를 미리 컴파일 → 처음 보는 물체(차 실내·폭발 등)에서 멈칫하는 것 줄임 */
+setTimeout(()=>{try{renderer.compile(scene,camera)}catch(e){}},400);
 const menuEl=document.getElementById('menu');
 function fmtDate(t){const d=new Date(t);return (d.getMonth()+1)+'월 '+d.getDate()+'일 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
 function showMenu(paused){paused?MM.stop():MM.play();RADIO.act(false);if(gameState==='play'&&!P.dead)saveGame();try{AC&&AC.suspend()}catch(e){}menuEl.classList.add('on');menuEl.classList.toggle('paused',paused);document.body.classList.add('inmenu');panels(null);for(const k in keys)keys[k]=false;
   try{document.exitPointerLock()}catch(e){}try{speechSynthesis.cancel()}catch(e){}
   const sv0=readSave(),sv=sv0&&migrateSave(sv0),c=document.getElementById('mContinue');c.disabled=false;{const sl=sv&&sv.slots||{},line=k=>sl[k]?slotLabel(k)+' '+won(sl[k].money||0):'';const parts=['solo','public'].map(line).filter(Boolean),np=Object.keys(sl).filter(k=>k.startsWith('p:')).length;document.getElementById('mSaveInfo').textContent=sv&&(parts.length||np)?parts.join(' · ')+(np?' · 비공개 '+np+'곳':'')+' · '+fmtDate(sv.t||Date.now()):'처음부터 시작'}
   document.getElementById('pSaveMsg').textContent='';setTimeout(()=>menuEl.querySelector(paused?'#pResume':(sv?'#mContinue':'#mNew'))?.focus(),0)}
-function startPlay(){MM.stop();gameState='play';menuEl.classList.remove('on');document.body.classList.remove('inmenu');ac();
+function startPlay(){MM.stop();if(!startPlay.pf){startPlay.pf=1;prefetchTracks()}gameState='play';menuEl.classList.remove('on');document.body.classList.remove('inmenu');ac();
   if(matchMedia('(pointer:fine)').matches&&cv.requestPointerLock){try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}}}
 function pauseGame(){if(gameState!=='play')return;try{AC&&AC.suspend()}catch(e){}if(laptopOpen){laptopOpen=false;lapEl.classList.remove('on');lap3.visible=false}gameState='pause';showMenu(true)}
 function panels(id){menuEl.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id===id));menuEl.querySelector('.mm').style.visibility=id?'hidden':'visible'}
@@ -4920,7 +5020,13 @@ const MM=(()=>{const au=new Audio('data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAA
   return{play,stop,vol(){if(want&&!au.paused){clearInterval(fadeT);au.volume=tgt()}}}})();
 /* ===== 인게임 라디오: 보낸 곡들을 섞어서 계속 틀어 줌. 게임 소리가 안 묻히게 작게. M 또는 왼쪽 위 ♪ 버튼으로 켜고 끔, ⏭(Shift+M) 다음 곡 ===== */
 /* 곡은 파일 안에 넣어 둠(폰에서 파일만 열어도 나오게). 필요할 때 한 곡씩 풀어서 blob 주소로 재생 */
-const _trk={};function trackURL(id){if(_trk[id])return _trk[id];const el=document.getElementById('mus-'+id);if(!el)return 'music/'+id+'.mp3';
+const _trk={};
+/* 렉 줄이기: 곡 풀기(수백 KB)를 탈것에 올라탈 때 한꺼번에 하지 않고, 게임 시작 뒤 한가할 때 한 곡씩 미리 풀어 둠 */
+function prefetchTracks(){const els=[...document.querySelectorAll('script[id^="mus-r"]')].filter(e=>e.textContent.length>100);let i=0;
+  const next=()=>{if(i>=els.length)return;const el=els[i++],id=el.id.slice(4);if(_trk[id]||el.textContent.length<100){next();return}
+    const go=()=>{try{fetch('data:audio/mpeg;base64,'+el.textContent.trim()).then(r=>r.blob()).then(b=>{if(!_trk[id]){_trk[id]=URL.createObjectURL(new Blob([b],{type:'audio/mpeg'}));el.textContent=''}setTimeout(next,1200)}).catch(()=>{})}catch(e){}};
+    (window.requestIdleCallback||((f)=>setTimeout(f,200)))(go,{timeout:3000})};setTimeout(next,4000)}
+function trackURL(id){if(_trk[id])return _trk[id];const el=document.getElementById('mus-'+id);if(!el)return 'music/'+id+'.mp3';
   try{const b=atob(el.textContent.trim()),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);_trk[id]=URL.createObjectURL(new Blob([u],{type:'audio/mpeg'}));el.textContent='';return _trk[id]}catch(e){return 'music/'+id+'.mp3'}}
 const RADIO=(()=>{const L=[['Neon Grid Lockdown','r01'],['Night Patrol','r02'],['Outrun Us','r03'],['Control or Will','r04'],['SAN ANDREAS','r05'],['Street Chase','r06'],['Mission Failed','r07'],['트랙 8','r08'],['트랙 9','r09'],['Liberty City To Los Santos','r10']];
   const LEVEL=0.3;   /* 효과음 대비 음악 크기 */
@@ -5017,6 +5123,7 @@ renderer.setAnimationLoop(()=>{if(gameState==='id'){idTick(Math.min(clock.getDel
   if(gameState==='menu'){const t=performance.now()/1000*0.045;camera.position.set(-8.8+Math.sin(t)*92,34+Math.sin(t*1.7)*4,0+Math.cos(t)*92);camera.lookAt(-8.8,4,-18)}
   autoSave(rdt);
   skyDome.position.copy(camera.position);
+  shF=(shF+1)%2;if(shF===0||P.dead)renderer.shadowMap.needsUpdate=true;   /* 그림자는 두 프레임에 한 번만 다시 그림 */
   renderer.render(scene,camera);placeLabels()});
 }}
 </script>
