@@ -1792,14 +1792,14 @@ function takeTrunk(C){const k=C.kind;let txt;
    for(const z of[ZC-ZW/2,ZC+ZW/2]){const l=new THREE.Mesh(new THREE.PlaneGeometry(w,0.1),lineM);l.rotation.x=-Math.PI/2;l.position.set(cx,G+0.035,z);scene.add(l)}
    const n=Math.round(w/STALL);for(let k=0;k<=n;k++){const l=new THREE.Mesh(new THREE.PlaneGeometry(0.1,ZW),lineM);l.rotation.x=-Math.PI/2;l.position.set(x0+k*w/n,G+0.035,ZC);scene.add(l)}}
  /* 승용차: 아래 차체(보닛·트렁크 닫힌 모양) + 옆에서 본 사다리꼴로 뽑은 유리 실내 + 지붕 + 바퀴·라이트·번호판·범퍼·사이드미러 */
- function car(x,z,col,ry){const g=new THREE.Group();g.position.set(x,G,z);g.rotation.y=ry||0;scene.add(g);
+ function car(x,z,col,ry,sp){const sp0=sp,RT=sp?1.38:1.5,WZ=sp?0.12:0.35,RZ=sp?-0.88:-1.05,SD=sp?0.1:0;const g=new THREE.Group();g.position.set(x,G,z);g.rotation.y=ry||0;scene.add(g);
    const paint=MS(col,.28,.55),glass=MS(0x18212b,.08,.65),dark=MS(0x151515,.7),chrome=MS(0xd8d8d8,.2,1);
    const p=(geo,m,x,y,z,rx,rz)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);if(rx)o.rotation.x=rx;if(rz)o.rotation.z=rz;o.castShadow=true;o.receiveShadow=true;g.add(o);return o};
    const L=4.6,W=1.82;
    /* 아래 차체: 옆모습을 그려서 폭만큼 뽑음(앞뒤 끝은 살짝 둥글고 보닛·트렁크 윗면은 평평) */
    const side=(pts,w,m,y0=0)=>{const sh=new THREE.Shape();pts.forEach(([z,y],k)=>k?sh.lineTo(z,y):sh.moveTo(z,y));const ge=new THREE.ExtrudeGeometry(sh,{depth:w,bevelEnabled:true,bevelThickness:0.04,bevelSize:0.04,bevelSegments:2});ge.translate(0,0,-w/2);
      const o=new THREE.Mesh(ge,m);o.rotation.y=-Math.PI/2;o.position.y=y0;o.castShadow=o.receiveShadow=true;g.add(o);return o};
-   side([[-2.28,0.32],[2.28,0.32],[2.3,0.62],[2.2,0.86],[1.25,0.98],[1.12,0.98],[1.12,0.36],[-1.52,0.36],[-1.52,0.98],[-1.6,0.98],[-1.6,0.5],[-2.12,0.5],[-2.12,0.9],[-2.22,0.92],[-2.3,0.62]],W-0.08,paint);
+   side(sp?[[-2.3,0.26],[2.3,0.26],[2.38,0.44],[2.3,0.6],[1.25,0.93],[1.12,0.98],[1.12,0.28],[-1.52,0.28],[-1.52,0.98],[-1.6,0.98],[-1.6,0.5],[-2.12,0.5],[-2.12,0.9],[-2.18,0.96],[-2.32,0.62]]:[[-2.28,0.32],[2.28,0.32],[2.3,0.62],[2.2,0.86],[1.25,0.98],[1.12,0.98],[1.12,0.36],[-1.52,0.36],[-1.52,0.98],[-1.6,0.98],[-1.6,0.5],[-2.12,0.5],[-2.12,0.9],[-2.22,0.92],[-2.3,0.62]],sp?W:W-0.08,paint);
    /* 트렁크 속: 양옆 벽 + 검은 카펫 바닥 + 안쪽 벽 */
    const felt=MS(0x1c1c1e,.95);for(const s of[-1,1])p(new THREE.BoxGeometry(0.07,0.46,0.52),paint,s*(W/2-0.075),0.74,-1.86);
    p(new THREE.BoxGeometry(W-0.24,0.02,0.5),felt,0,0.52,-1.86);p(new THREE.BoxGeometry(W-0.24,0.44,0.02),felt,0,0.74,-1.62);p(new THREE.BoxGeometry(W-0.24,0.36,0.02),felt,0,0.7,-2.1);
@@ -1814,9 +1814,9 @@ function takeTrunk(C){const k=C.kind;let txt;
    /* 유리: 앞유리·뒷유리·옆창을 얇은 판으로(안이 비쳐 보임). 운전석 앞 창은 문과 같이 열림 */
    const gl=MS(0x223040,.05,.3);gl.transparent=true;gl.opacity=0.3;gl.depthWrite=false;gl.side=THREE.DoubleSide;
    const quad=(a,b,c,d,m,par)=>{const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute([...a,...b,...c,...a,...c,...d],3));ge.computeVertexNormals();const o=new THREE.Mesh(ge,m);(par||g).add(o);return o};
-   const GX=(W-0.22)/2;quad([-GX,0.98,1.15],[GX,0.98,1.15],[GX,1.5,0.35],[-GX,1.5,0.35],gl);quad([-GX,1.5,-1.05],[GX,1.5,-1.05],[GX,0.98,-1.6],[-GX,0.98,-1.6],gl);
+   const GX=(W-0.22)/2;quad([-GX,0.98,1.15],[GX,0.98,1.15],[GX,RT,WZ],[-GX,RT,WZ],gl);quad([-GX,RT,RZ],[GX,RT,RZ],[GX,0.98,-1.6],[-GX,0.98,-1.6],gl);
    const pane=(pts,x,par,dz=0)=>{const sh=new THREE.Shape();pts.forEach(([z,y],k)=>k?sh.lineTo(z+dz,y):sh.moveTo(z+dz,y));const o=new THREE.Mesh(new THREE.ShapeGeometry(sh),gl);o.rotation.y=-Math.PI/2;o.position.x=x;(par||g).add(o);return o};
-   const FW=[[1.15,0.98],[0.35,1.5],[-0.3,1.5],[-0.3,0.98]],RW=[[-0.3,0.98],[-0.3,1.5],[-1.05,1.5],[-1.6,0.98]];
+   const FW=[[1.15,0.98],[WZ,RT],[-0.3,RT],[-0.3,0.98]],RW=[[-0.3,0.98],[-0.3,RT],[RZ,RT],[-1.6,0.98]];
    pane(FW,-GX);pane(RW,-GX);pane(RW,GX);
    /* 문: 앞문(운전석은 경첩에서 열림)·뒷문, 문 안쪽 내장재·팔걸이·손잡이 */
    const trim=MS(0x2f2f33,.85),fab=MS(0x2b2b2f,.95),dashM=MS(0x1b1b1d,.75),DX=W/2-0.035;
@@ -1826,11 +1826,11 @@ function takeTrunk(C){const k=C.kind;let txt;
    const door=new THREE.Group();door.position.set(DX,0,1.1);g.add(door);doorMesh(door,1.38,1,0,-0.69);pane(FW,GX-DX,door,-1.1);
    doorMesh(g,1.38,-1,-DX,0.41);doorMesh(g,1.16,1,DX,-0.91);doorMesh(g,1.16,-1,-DX,-0.91);
    /* 실내: 바닥 카펫·앞좌석 2개·뒷좌석·센터 콘솔·기어봉·대시보드·계기판·화면·핸들·페달·룸미러·햇빛 가리개·천장 */
-   p(new THREE.BoxGeometry(W-0.2,0.02,2.6),felt,0,0.375,-0.2);
-   for(const s of[1,-1]){const x=s*0.42;p(new THREE.BoxGeometry(0.36,0.1,0.4),dark,x,0.42,0.02);p(new THREE.BoxGeometry(0.5,0.13,0.52),fab,x,0.51,0.02);
-     const bk=new THREE.Group();bk.position.set(x,0.57,-0.25);bk.rotation.x=-0.22;g.add(bk);const b1=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.62,0.11),fab);b1.position.y=0.31;b1.castShadow=true;bk.add(b1);
+   p(new THREE.BoxGeometry(W-0.2,0.02,2.6),felt,0,0.375-SD*0.9,-0.2);
+   for(const s of[1,-1]){const x=s*0.42;p(new THREE.BoxGeometry(0.36,0.1,0.4),dark,x,0.42-SD,0.02);p(new THREE.BoxGeometry(0.5,0.13,0.52),sp?MS(0x8a1414,.8):fab,x,0.51-SD,0.02);
+     const bk=new THREE.Group();bk.position.set(x,0.57-SD,-0.25);bk.rotation.x=sp?-0.3:-0.22;g.add(bk);const b1=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.62,0.11),fab);b1.position.y=0.31;b1.castShadow=true;bk.add(b1);
      const hr=new THREE.Mesh(new THREE.BoxGeometry(0.27,0.16,0.09),fab);hr.position.y=0.73;bk.add(hr);const sb=new THREE.Mesh(new THREE.BoxGeometry(0.04,0.08,0.04),chrome);sb.position.set(0.07,0.64,0);bk.add(sb);const sb2=sb.clone();sb2.position.x=-0.07;bk.add(sb2)}
-   p(new THREE.BoxGeometry(W-0.3,0.13,0.5),fab,0,0.49,-1.1);{const bk=new THREE.Group();bk.position.set(0,0.54,-1.36);bk.rotation.x=-0.2;g.add(bk);const b1=new THREE.Mesh(new THREE.BoxGeometry(W-0.3,0.56,0.1),fab);b1.position.y=0.28;bk.add(b1);for(const s of[-1,1]){const hr=new THREE.Mesh(new THREE.BoxGeometry(0.25,0.13,0.08),fab);hr.position.set(s*0.42,0.62,0);bk.add(hr)}}
+   if(!sp)p(new THREE.BoxGeometry(W-0.3,0.13,0.5),fab,0,0.49,-1.1);if(!sp){const bk=new THREE.Group();bk.position.set(0,0.54,-1.36);bk.rotation.x=-0.2;g.add(bk);const b1=new THREE.Mesh(new THREE.BoxGeometry(W-0.3,0.56,0.1),fab);b1.position.y=0.28;bk.add(b1);for(const s of[-1,1]){const hr=new THREE.Mesh(new THREE.BoxGeometry(0.25,0.13,0.08),fab);hr.position.set(s*0.42,0.62,0);bk.add(hr)}}
    p(new THREE.BoxGeometry(0.22,0.24,0.78),trim,0,0.49,0.33);p(new THREE.CylinderGeometry(0.012,0.016,0.16,8),chrome,0,0.68,0.5).rotation.x=-0.25;p(new THREE.SphereGeometry(0.035,12,10),dashM,0,0.77,0.52);p(new THREE.BoxGeometry(0.05,0.03,0.22),dashM,0,0.62,0.15);
    p(new THREE.BoxGeometry(W-0.16,0.26,0.4),dashM,0,0.85,0.93);p(new THREE.BoxGeometry(W-0.2,0.05,0.34),trim,0,0.995,0.97);
    p(new THREE.BoxGeometry(0.42,0.09,0.16),dashM,0.42,1.04,0.79);
@@ -1845,33 +1845,41 @@ function takeTrunk(C){const k=C.kind;let txt;
    {const o=p(new THREE.PlaneGeometry(0.36,0.135),gM,0.42,0.985,0.71);o.rotation.set(-0.25,Math.PI,0);const o2=p(new THREE.PlaneGeometry(0.24,0.14),sM,0,0.93,0.725);o2.rotation.set(-0.35,Math.PI,0)}
    for(const x of[-0.62,-0.22,0.22,0.62])p(new THREE.BoxGeometry(0.12,0.04,0.02),MS(0x0c0c0d,.6),x,0.94,0.725);
    p(new THREE.CylinderGeometry(0.03,0.04,0.2,10),dashM,0.42,0.88,0.7).rotation.x=Math.PI/2-0.4;
-   const wheel=new THREE.Group();wheel.position.set(0.42,0.92,0.58);wheel.rotation.x=0.42;g.add(wheel);const sw=new THREE.Group();wheel.add(sw);
+   const wheel=new THREE.Group();wheel.position.set(0.42,0.92-SD*0.6,0.58);wheel.rotation.x=0.42;g.add(wheel);const sw=new THREE.Group();wheel.add(sw);
    {const lea=MS(0x141416,.7);const r=new THREE.Mesh(new THREE.TorusGeometry(0.17,0.019,8,28),lea);sw.add(r);const hb=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.06,0.05,16),lea);hb.rotation.x=Math.PI/2;sw.add(hb);
     const lg=new THREE.Mesh(new THREE.CircleGeometry(0.022,16),chrome);lg.position.z=-0.027;lg.rotation.y=Math.PI;sw.add(lg);
     for(const a of[0,Math.PI,-Math.PI/2]){const sp=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.028,0.014),lea);sp.position.set(Math.cos(a)*0.1,Math.sin(a)*0.1,0);sp.rotation.z=a;sw.add(sp)}}
    for(const [x,w] of[[0.3,0.05],[0.44,0.08],[0.56,0.06]]){const pd=p(new THREE.BoxGeometry(w,0.1,0.015),chrome,x,0.47,0.98);pd.rotation.x=-0.5}
-   p(new THREE.BoxGeometry(W-0.3,0.012,1.4),MS(0x8e8a84,.95),0,1.483,-0.35);p(new THREE.BoxGeometry(0.02,0.06,0.02),dark,0,1.45,0.42);p(new THREE.BoxGeometry(0.22,0.06,0.025),dark,0,1.4,0.42);
-   for(const s of[-1,1])p(new THREE.BoxGeometry(0.38,0.015,0.18),MS(0x8e8a84,.95),s*0.4,1.465,0.3);
+   p(new THREE.BoxGeometry(W-0.3,0.012,1.4),MS(sp?0x1a1a1c:0x8e8a84,.95),0,RT-0.017,-0.35);p(new THREE.BoxGeometry(0.02,0.06,0.02),dark,0,RT-0.05,WZ+0.07);p(new THREE.BoxGeometry(0.22,0.06,0.025),dark,0,RT-0.1,WZ+0.07);
+   for(const s of[-1,1])p(new THREE.BoxGeometry(0.38,0.015,0.18),MS(sp?0x1a1a1c:0x8e8a84,.95),s*0.4,RT-0.035,WZ-0.05);
    /* 지붕 판 + 기둥 */
-   side([[0.38,1.49],[-1.02,1.49],[-1.0,1.55],[0.33,1.55]],W-0.2,paint);
-   for(const s of[-1,1]){const pl=p(new THREE.BoxGeometry(0.05,0.56,0.09),paint,s*(W/2-0.12),1.24,0.78,0,0);pl.rotation.x=-0.82;const bp=p(new THREE.BoxGeometry(0.05,0.53,0.12),paint,s*(W/2-0.12),1.24,-1.34);bp.rotation.x=0.78;p(new THREE.BoxGeometry(0.05,0.52,0.08),paint,s*(W/2-0.12),1.24,-0.3)}
+   side([[WZ+0.03,RT-0.01],[RZ+0.03,RT-0.01],[RZ+0.05,RT+0.05],[WZ-0.02,RT+0.05]],W-0.2,paint);
+   for(const s of[-1,1]){const h=RT-0.98,ym=(RT+0.98)/2,aL=Math.hypot(1.15-WZ,h),cL=Math.hypot(-1.6-RZ,h);const pl=p(new THREE.BoxGeometry(0.05,aL,0.09),paint,s*(W/2-0.12),ym,(1.15+WZ)/2,0,0);pl.rotation.x=-Math.atan2(1.15-WZ,h);
+     const bp=p(new THREE.BoxGeometry(0.05,cL,0.12),paint,s*(W/2-0.12),ym,(-1.6+RZ)/2);bp.rotation.x=Math.atan2(RZ+1.6,h);p(new THREE.BoxGeometry(0.05,h,0.08),paint,s*(W/2-0.12),ym,-0.3)}
    /* 보닛·트렁크 틈 선 */
    p(new THREE.BoxGeometry(W-0.3,0.006,0.02),dark,0,0.985,1.2);p(new THREE.BoxGeometry(W-0.3,0.006,0.02),dark,0,0.985,-1.62);
-   const wg=new THREE.CylinderGeometry(0.33,0.33,0.24,18),rim=new THREE.CylinderGeometry(0.2,0.2,0.25,12);
-   const wheels=[];for(const sx of[-1,1])for(const sz of[-1,1]){const wo=new THREE.Group();wo.position.set(sx*(W/2-0.08),0.34,sz*1.42);g.add(wo);const ws=new THREE.Group();wo.add(ws);
-     const t=new THREE.Mesh(wg,dark);t.rotation.z=Math.PI/2;t.castShadow=true;ws.add(t);const r=new THREE.Mesh(rim,chrome);r.rotation.z=Math.PI/2;r.position.x=sx*0.01;ws.add(r);
-     for(const a of[0,Math.PI/2]){const sp=new THREE.Mesh(new THREE.BoxGeometry(0.02,0.36,0.05),dark);sp.position.x=sx*0.135;sp.rotation.x=a;ws.add(sp)}wheels.push({wo,ws,front:sz>0})}
+   const wg=new THREE.CylinderGeometry(0.33,0.33,sp?0.3:0.24,18),rim=new THREE.CylinderGeometry(sp?0.24:0.2,sp?0.24:0.2,sp?0.31:0.25,12);
+   const wheels=[];for(const sx of[-1,1])for(const sz of[-1,1]){const wo=new THREE.Group();wo.position.set(sx*(W/2-(sp?0.06:0.08)),0.34,sz*1.42);g.add(wo);const ws=new THREE.Group();wo.add(ws);
+     const t=new THREE.Mesh(wg,dark);t.rotation.z=Math.PI/2;t.castShadow=true;ws.add(t);const r=new THREE.Mesh(rim,sp?MS(0x222226,.35,.8):chrome);r.rotation.z=Math.PI/2;r.position.x=sx*0.01;ws.add(r);
+     for(const a of[0,Math.PI/2]){const sp=new THREE.Mesh(new THREE.BoxGeometry(0.02,0.36,0.05),dark);sp.position.x=sx*(sp0?0.16:0.135);sp.rotation.x=a;ws.add(sp)}wheels.push({wo,ws,front:sz>0})}
    const hlM=MS(0xf4f6f8,.2,.3),tlM=MS(0xb0141c,.3,.2);hlM.emissive=new THREE.Color(0xfff3c8);tlM.emissive=new THREE.Color(0xff2a1a);hlM.emissiveIntensity=tlM.emissiveIntensity=0;for(const s of[-1,1]){p(new THREE.BoxGeometry(0.42,0.13,0.05),hlM,s*0.6,0.76,L/2+0.02);p(new THREE.BoxGeometry(0.4,0.13,0.05),tlM,s*0.6,0.8,-L/2-0.02)}
    p(new THREE.BoxGeometry(0.52,0.12,0.03),MS(0xf4f4f0,.5),0,0.5,L/2+0.05);p(new THREE.BoxGeometry(0.52,0.12,0.03),MS(0xf4f4f0,.5),0,0.55,-L/2-0.05);
    p(new THREE.BoxGeometry(W+0.02,0.14,0.12),dark,0,0.36,L/2);p(new THREE.BoxGeometry(W+0.02,0.14,0.12),dark,0,0.36,-L/2);
    for(const s of[-1,1])p(new THREE.BoxGeometry(0.2,0.08,0.1),paint,s*(W/2+0.06),1.05,0.72);
+   if(sp){/* 스포츠카: 트렁크 날개(뚜껑과 같이 열림)·흰 줄무늬·보닛 공기구멍·옆 치마·쌍 배기구·두꺼운 펜더 */
+     const wh=MS(0xf4f4f2,.3,.3),blk=MS(0x101012,.5,.3);
+     for(const s of[-1,1]){const st=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.18,0.06),blk);st.position.set(s*0.55,0.1,-0.45);lid.add(st)}{const wg2=new THREE.Mesh(new THREE.BoxGeometry(W-0.05,0.03,0.3),paint);wg2.position.set(0,0.2,-0.48);wg2.rotation.x=0.12;wg2.castShadow=true;lid.add(wg2);for(const s of[-1,1]){const ep=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.12,0.34),blk);ep.position.set(s*(W/2-0.02),0.2,-0.48);lid.add(ep)}}
+     for(const s of[-1,1]){p(new THREE.BoxGeometry(0.16,0.006,1.05),wh,s*0.14,0.818,1.76).rotation.x=0.3;p(new THREE.BoxGeometry(0.16,0.006,0.9),wh,s*0.14,RT+0.095,(WZ+RZ)/2);const ls=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.006,0.5),wh);ls.position.set(s*0.14,0.051,-0.28);lid.add(ls)}
+     p(new THREE.BoxGeometry(0.46,0.05,0.34),blk,0,0.89,1.5).rotation.x=0.3;for(const s of[-1,1]){p(new THREE.BoxGeometry(0.06,0.12,2.2),blk,s*(W/2+0.02),0.3,0);p(new THREE.BoxGeometry(0.03,0.16,0.4),blk,s*(W/2+0.005),0.6,-1.15)}
+     for(const s of[-1,1]){const ex=p(new THREE.CylinderGeometry(0.045,0.05,0.16,12),chrome,s*0.35,0.3,-L/2-0.05);ex.rotation.x=Math.PI/2}
+     for(const sx of[-1,1])for(const sz of[-1,1]){const fe=p(new THREE.CylinderGeometry(0.42,0.42,0.09,20,1,true,0,Math.PI),paint,sx*(W/2+0.07),0.34,sz*1.42,0,Math.PI/2);fe.material=paint.clone();fe.material.side=THREE.DoubleSide}}
    g.updateMatrixWorld(true);const rear=new THREE.Vector3(0,0,-2.85).applyMatrix4(g.matrixWorld);
-   const C={trunk:true,g,lid,pos:rear,state:'locked',t:0,items:[],kind:null,npc:null,door,sw,W,L,lights:[hlM,tlM],dash:[gM,sM],idx:CARS.length,col,wheels,yaw:ry||0,vx:0,vz:0,vy:0,f:0,air:false,pitch:0,roll:0,bodies:[],hp:CAR_HP,home:{x,z,yaw:ry||0}};trunkFill(C);CARS.push(C);return g}
- car(-56,ZC,0xf2f2f0,Math.PI/2);car(-44,ZC,0x2a2c30,Math.PI/2);car(16,ZC,0xc9ccd0,Math.PI/2);
+   const C={trunk:true,g,lid,pos:rear,state:'locked',t:0,items:[],kind:null,npc:null,door,sw,W,L,lights:[hlM,tlM],dash:[gM,sM],idx:CARS.length,col,wheels,yaw:ry||0,vx:0,vz:0,vy:0,f:0,air:false,pitch:0,roll:0,bodies:[],hp:sp?260:CAR_HP,maxHp:sp?260:CAR_HP,home:{x,z,yaw:ry||0},sp:!!sp,sd:SD,vmax:sp?42:27,acc:sp?16:9.5};trunkFill(C);CARS.push(C);return g}
+ car(-56,ZC,0xf2f2f0,Math.PI/2);car(-44,ZC,0x2a2c30,Math.PI/2);car(16,ZC,0xc9ccd0,Math.PI/2);car(28,ZC,0xd0141a,Math.PI/2,true);
  labels.push({name:'주차',p:new THREE.Vector3(-47,G+3,ZC)})}
 
 /* ===== 차 키: 선생님 시체에서 가끔 나옴(차마다 키 1개 — 차가 3대면 세상에 키도 3개뿐). 죽으면 그 자리에 떨어뜨림. 키가 있으면 운전석 문을 열고 탈 수 있음(지금은 실내만, 운전은 아직) ===== */
-const CARNAME=['흰 차','검은 차','은색 차'];const KEYG=[];
+const CARNAME=['흰 차','검은 차','은색 차','빨간 스포츠카'];const KEYG=[];
 const keysEl=(()=>{const e=document.createElement('div');e.id='keysH';document.body.appendChild(e);return e})();
 function drawKeys(){const k=P.carKeys||[];keysEl.classList.toggle('on',k.length>0);keysEl.innerHTML=k.length?'<b>차 키</b>'+k.map(i=>'<i style="background:#'+CARS[i].col.toString(16).padStart(6,'0')+'" title="'+CARNAME[i]+'"></i>').join(''):'';
   const mw=moneyEl.offsetWidth||90;keysEl.style.right=(18+mw+12)+'px'}
@@ -1947,10 +1955,10 @@ function carDrive(dt,C){{const x=C.g.position.x,z=C.g.position.z,R=4+Math.hypot(
   const blk=(x,z,yw,y)=>!esc&&carBlocked(x,z,yw,y,C);const thr=!P.dead&&!CAR.wantExit&&(keys.KeyW||keys.ArrowUp||touchMove.y<-0.3),brk=!P.dead&&!CAR.wantExit&&(keys.KeyS||keys.ArrowDown||touchMove.y>0.3),hb=!!keys.Space&&!P.dead;
   const ix=P.dead?0:Math.max(-1,Math.min(1,(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+touchMove.x));CAR.steer+=(ix*2.4-CAR.steer)*Math.min(1,dt*(ix?4:6));C.sw.rotation.z=CAR.steer;
   let yaw=C.yaw,fx=Math.sin(yaw),fz=Math.cos(yaw),sx=Math.cos(yaw),sz=-Math.sin(yaw);let f=C.vx*fx+C.vz*fz,s=C.vx*sx+C.vz*sz;
-  const ang=-(CAR.steer/2.4)*0.62*(1-Math.min(0.6,Math.abs(f)/40));
+  const ang=-(CAR.steer/2.4)*0.62*(1-Math.min(C.sp?0.68:0.6,Math.abs(f)/(C.sp?55:40)));
   if(!C.air){
     if(CAR.wantExit)f-=Math.sign(f)*Math.min(Math.abs(f),20*dt);
-    if(thr)f+=(f<-0.5?18:(9.5*(1-Math.max(0,f)/27)+1.2))*dt;
+    if(thr)f+=(f<-0.5?18:(C.acc*(1-Math.max(0,f)/C.vmax)+1.2))*dt;
     if(brk){if(f>0.5)f-=19*dt;else f-=8*dt*Math.max(0,1-Math.max(0,-f)/8)}
     if(!thr&&!brk)f-=Math.sign(f)*Math.min(Math.abs(f),(1.4+Math.abs(f)*0.06)*dt);else f-=f*0.04*dt;
     if(hb)f-=Math.sign(f)*Math.min(Math.abs(f),4*dt);
@@ -1958,7 +1966,7 @@ function carDrive(dt,C){{const x=C.g.position.x,z=C.g.position.z,R=4+Math.hypot(
     C.vx=fx*f+sx*s;C.vz=fz*f+sz*s;                       /* 옛 방향으로 다시 합침 → 차가 돌면 그만큼 옆 미끄럼이 생김 */
     const yr=f*Math.tan(ang)/2.84*(drifting?1.55:1);const ny=yaw+yr*dt;
     if(!blk(C.g.position.x,C.g.position.z,ny,C.g.position.y))C.yaw=ny;
-    if(Math.abs(s)>3.2&&Math.abs(f)>4){if(Math.random()<dt*40)fxBurst(C.g.position.x-fx*1.5,C.g.position.y+0.1,C.g.position.z-fz*1.5,1,'dust');C.skT=(C.skT||0)-dt;if(C.skT<=0){C.skT=0.28;sfx('stick',0.3)}}}
+    if(hb&&Math.abs(s)>3.2&&Math.abs(f)>4){if(Math.random()<dt*40)fxBurst(C.g.position.x-fx*1.5,C.g.position.y+0.1,C.g.position.z-fz*1.5,1,'dust');C.skT=(C.skT||0)-dt;if(C.skT<=0){C.skT=0.28;sfx('stick',0.3)}}}
   C.f=f;
   /* 이동 + 벽·건물·다른 차 */
   const x0=C.g.position.x,z0=C.g.position.z,y0=C.g.position.y,nx=x0+C.vx*dt,nz=z0+C.vz*dt;
@@ -1989,15 +1997,17 @@ function carDrive(dt,C){{const x=C.g.position.x,z=C.g.position.z,R=4+Math.hypot(
       n.P.vel.x+=C.vx*0.75;n.P.vel.z+=C.vz*0.75;if(!n.boss&&!n.vendor)n.P.vy=Math.max(n.P.vy||0,1.6+spd*0.18);C.vx*=0.85;C.vz*=0.85;dmgCar(C,spd*0.4);shake=Math.max(shake,0.4);sfx('hit',1.1);fxBurst(q.x,q.y+1,q.z,14,'dust')}
     else{const hx=C.W/2+0.3,hz=C.L/2+0.3;let ax=lx,az=lz;if(hx-Math.abs(lx)<hz-Math.abs(lz))ax=Math.sign(lx||1)*hx;else az=Math.sign(lz||1)*hz;q.x=px+ax*c+az*sn;q.z=pz-ax*sn+az*c}}
   /* 엔진 소리(기어 바뀌는 느낌) */
-  if(CAR.eng){const a=AC,sp=Math.abs(f),gr=Math.min(4,Math.floor(sp/7.5)),r=38+(sp-gr*7.5)*7.5+gr*5+(thr?10:0);CAR.eng.o1.frequency.setTargetAtTime(r,a.currentTime,0.06);CAR.eng.o2.frequency.setTargetAtTime(r*0.5,a.currentTime,0.06);
-    CAR.eng.f.frequency.setTargetAtTime(380+sp*30+(thr?300:0),a.currentTime,0.06);CAR.eng.g.gain.setTargetAtTime(0.045+Math.min(0.06,sp*0.003)+(thr?0.025:0),a.currentTime,0.08)}
+  if(CAR.eng){const a=AC,E=CAR.eng,sp=Math.abs(f),gs=C.sp?9:7.5,gr=Math.min(5,Math.floor(sp/gs)),r=(68+(sp-gr*gs)*(C.sp?11:8)+gr*6+(thr?8:0))*(C.sp?1.25:1),tc=a.currentTime;
+    E.o1.frequency.setTargetAtTime(r,tc,0.08);E.o2.frequency.setTargetAtTime(r*1.012,tc,0.08);E.o3.frequency.setTargetAtTime(r*0.5,tc,0.08);E.f.frequency.setTargetAtTime(320+sp*14+(thr?160:0)+(C.sp?120:0),tc,0.1);E.g.gain.setTargetAtTime(0.022+Math.min(0.025,sp*0.0011)+(thr?0.01:0),tc,0.12)}
   if(!CAR.fp&&performance.now()-lastLookT>1400&&Math.abs(f)>2){let d=(C.yaw+(f<-1?0:Math.PI))-camYaw;d=Math.atan2(Math.sin(d),Math.cos(d));camYaw+=d*Math.min(1,dt*2.2)}}
-function carEngine(on){const a=ac();if(!a)return;if(on&&!CAR.eng){const o1=a.createOscillator(),o2=a.createOscillator(),f=a.createBiquadFilter(),g=a.createGain(),lfo=a.createOscillator(),lg=a.createGain();
-    o1.type='sawtooth';o2.type='square';f.type='lowpass';f.frequency.value=500;f.Q.value=2;g.gain.value=0;lfo.frequency.value=17;lg.gain.value=0.018;lfo.connect(lg);lg.connect(g.gain);o1.connect(f);o2.connect(f);f.connect(g).connect(OUT(a));[o1,o2,lfo].forEach(o=>o.start());CAR.eng={o1,o2,f,g,lfo};
-    /* 시동: 셀모터 '끼릭끼릭' 후 부릉 */
-    const t=a.currentTime;for(let i=0;i<4;i++){const o=a.createOscillator(),gg=a.createGain();o.type='square';o.frequency.value=60;gg.gain.setValueAtTime(0.0001,t+i*0.09);gg.gain.exponentialRampToValueAtTime(0.08,t+i*0.09+0.02);gg.gain.exponentialRampToValueAtTime(0.0001,t+i*0.09+0.08);o.connect(gg).connect(OUT(a));o.start(t+i*0.09);o.stop(t+i*0.09+0.1)}
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.12,t+0.45);g.gain.linearRampToValueAtTime(0.05,t+0.9);o1.frequency.setValueAtTime(30,t);o1.frequency.linearRampToValueAtTime(70,t+0.45);o1.frequency.linearRampToValueAtTime(40,t+0.9)}
-  else if(!on&&CAR.eng){const e=CAR.eng;CAR.eng=null;try{e.g.gain.setTargetAtTime(0,a.currentTime,0.12);setTimeout(()=>{[e.o1,e.o2,e.lfo].forEach(o=>o.stop())},600)}catch(x){}}}
+function carEngine(on){const a=ac();if(!a)return;if(on&&!CAR.eng){
+    /* 부드러운 엔진음: 삼각파 두 개(살짝 어긋나게) + 낮은 사인파를 낮은 필터로 둥글게. 낮은 톱니파가 '타닥타닥' 끊겨 들리던 걸 없앰 */
+    const o1=a.createOscillator(),o2=a.createOscillator(),o3=a.createOscillator(),f=a.createBiquadFilter(),g=a.createGain();
+    o1.type='triangle';o2.type='triangle';o3.type='sine';f.type='lowpass';f.frequency.value=420;f.Q.value=0.6;g.gain.value=0;
+    o1.connect(f);o2.connect(f);o3.connect(f);f.connect(g).connect(OUT(a));[o1,o2,o3].forEach(o=>o.start());CAR.eng={o1,o2,o3,f,g};
+    const t=a.currentTime;for(let i=0;i<3;i++){const o=a.createOscillator(),gg=a.createGain(),ff=a.createBiquadFilter();ff.type='lowpass';ff.frequency.value=500;o.type='triangle';o.frequency.value=110;gg.gain.setValueAtTime(0.0001,t+i*0.11);gg.gain.exponentialRampToValueAtTime(0.03,t+i*0.11+0.03);gg.gain.exponentialRampToValueAtTime(0.0001,t+i*0.11+0.1);o.connect(ff).connect(gg).connect(OUT(a));o.start(t+i*0.11);o.stop(t+i*0.11+0.12)}
+    g.gain.setValueAtTime(0,t+0.25);g.gain.linearRampToValueAtTime(0.045,t+0.6);g.gain.linearRampToValueAtTime(0.022,t+1.1);for(const o of[o1,o2,o3]){o.frequency.setValueAtTime(60,t)}}
+  else if(!on&&CAR.eng){const e=CAR.eng;CAR.eng=null;try{e.g.gain.setTargetAtTime(0,a.currentTime,0.15);setTimeout(()=>{[e.o1,e.o2,e.o3].forEach(o=>o.stop())},700)}catch(x){}}}
 /* ===== 차 내구도: 총·충돌·폭발로 깎임. 40% 밑이면 보닛에서 연기, 15% 밑이면 불꽃, 0이 되면 불이 붙고 4초 뒤 폭발 ===== */
 const _cr=new THREE.Vector3(),_cd=new THREE.Vector3();
 function carRayT(C,o,d){const g=C.g.position,c=Math.cos(C.yaw),s=Math.sin(C.yaw);const ox=o.x-g.x,oz=o.z-g.z,dx=d.x,dz=d.z;
@@ -2005,7 +2015,7 @@ function carRayT(C,o,d){const g=C.g.position,c=Math.cos(C.yaw),s=Math.sin(C.yaw)
   for(let k=0;k<3;k++){if(Math.abs(ld[k])<1e-9){if(lo[k]<mn[k]||lo[k]>mx[k])return Infinity;continue}let a=(mn[k]-lo[k])/ld[k],b=(mx[k]-lo[k])/ld[k];if(a>b){const q=a;a=b;b=q}t0=Math.max(t0,a);t1=Math.min(t1,b);if(t0>t1)return Infinity}return t0}
 function dmgCar(C,amt){if(!C||C.dead||!(amt>0))return;C.hp-=amt;C.hitT=0.25;if(C.hp<=0&&!(C.fire>0)){C.hp=0;C.fire=4;if(CAR.C===C&&CAR.st==='in'){showSub('','차에 불이 붙었다! 빨리 내려!! (E)');subTimer=3;shake=Math.max(shake,0.5)}sfx('hit',0.9)}}
 function carFxTick(dt){const el=document.getElementById('carHp');const C=CAR.st==='in'?CAR.C:null;el.classList.toggle('on',!!C);
-  if(C){const k=Math.max(0,C.hp/CAR_HP);el.firstChild.style.width=(k*100)+'%';el.classList.toggle('low',k<0.4&&k>=0.15);el.classList.toggle('crit',k<0.15)}
+  if(C){const k=Math.max(0,C.hp/C.maxHp);el.firstChild.style.width=(k*100)+'%';el.classList.toggle('low',k<0.4&&k>=0.15);el.classList.toggle('crit',k<0.15)}
   for(const C of CARS){const far=Math.abs(C.g.position.x-P.pos.x)>70||Math.abs(C.g.position.z-P.pos.z)>70;
     if(C.dead){C.wreckT+=dt;if(!far){C.bT=(C.bT||0)-dt;if(C.bT<=0){C.bT=0.12;const q=carLocal(C,0,1.0,0.2);
         if(C.wreckT<14){puff(q.x+(Math.random()-.5)*1.2,q.y,q.z+(Math.random()-.5)*1.2,{fire:1,color:0xff8a30,s0:0.6,s1:1.8,life:0.55,vy:1.8,rise:1});if(Math.random()<0.7)puff(q.x,q.y+0.8,q.z,{color:0x252220,op:0.75,s0:0.9,s1:4,life:3.2,vy:2.4,vx:(Math.random()-.5),rise:0.3})}
@@ -2014,7 +2024,7 @@ function carFxTick(dt){const el=document.getElementById('carHp');const C=CAR.st=
       if(C.wreckT>90&&!(CAR.C===C)&&C.g.position.distanceTo(camera.position)>30)repairCar(C);continue}
     if(C.fire>0){C.fire-=dt;if(!far&&Math.random()<dt*20){const q=carLocal(C,(Math.random()-.5)*1.2,1.0,1.7);puff(q.x,q.y,q.z,{fire:1,color:Math.random()<0.5?0xff7a25:0xffb04a,s0:0.35,s1:1.3,life:0.5,vy:2,rise:1});if(Math.random()<0.5)puff(q.x,q.y+0.6,q.z,{color:0x2a2725,op:0.65,s0:0.5,s1:2.6,life:2,vy:2,rise:0.3})}
       C.fT=(C.fT||0)-dt;if(C.fT<=0){C.fT=0.6;sfx('stick',0.15)}if(C.fire<=0)explodeCar(C);continue}
-    if(far)continue;const k=C.hp/CAR_HP;C.sT=(C.sT||0)-dt;if(k<0.4&&C.sT<=0){C.sT=k<0.15?0.05:0.13;const q=carLocal(C,(Math.random()-.5)*0.8,1.0,1.75);
+    if(far)continue;const k=C.hp/C.maxHp;C.sT=(C.sT||0)-dt;if(k<0.4&&C.sT<=0){C.sT=k<0.15?0.05:0.13;const q=carLocal(C,(Math.random()-.5)*0.8,1.0,1.75);
       puff(q.x,q.y,q.z,{color:k<0.15?0x1e1c1b:0x8a8784,op:0.6,s0:0.3,s1:1.6,life:1.4,vy:1.4,vx:C.vx*0.3,vz:C.vz*0.3,rise:0.4});if(k<0.15&&Math.random()<0.5)puff(q.x,q.y,q.z,{fire:1,color:0xff7a25,s0:0.2,s1:0.6,life:0.35,vy:1.2})}}}
 function explodeCar(C){if(C.dead)return;C.dead=true;C.fire=0;C.wreckT=0;const q=carLocal(C,0,0.8,0),x=q.x,y=q.y,z=q.z;logEvent('boom',0);netScorch(x,z);addHeat(6);
   const inside=CAR.C===C&&CAR.st;if(inside){carForceOut();P.vel.set(0,0,0)}
@@ -2037,7 +2047,7 @@ function explodeCar(C){if(C.dead)return;C.dead=true;C.fire=0;C.wreckT=0;const q=
   for(const o of CARS)if(o!==C&&!o.dead&&Math.hypot(o.g.position.x-x,o.g.position.z-z)<6.5)setTimeout(()=>dmgCar(o,Math.hypot(o.g.position.x-x,o.g.position.z-z)<4.5?200:110),250+Math.random()*300);
   if(NET.room)for(const r of NET.av.values()){if(!r.R.root.visible||r.dead)continue;const d=Math.hypot(r.P.pos.x-x,r.P.pos.z-z);if(d<6){NET.hitN++;NET.hitOut={to:r.peer,n:NET.hitN,d:d<3.5?3:1,g:1};NET.lastHit={peer:r.peer,t:performance.now()};break}}
   for(const t of teachers())if(teacherSees(t,40)){setWanted(Math.max(wanted,2));break}}
-function repairCar(C){if(C.orig){for(const [o,m,v] of C.orig){o.material=m;o.visible=v}C.orig=null}C.dead=false;C.hp=CAR_HP;C.fire=0;C.wreckT=0;C.vx=C.vz=C.vy=0;C.f=0;C.air=false;C.pitch=C.roll=0;C.yaw=C.home.yaw;
+function repairCar(C){if(C.orig){for(const [o,m,v] of C.orig){o.material=m;o.visible=v}C.orig=null}C.dead=false;C.hp=C.maxHp;C.fire=0;C.wreckT=0;C.vx=C.vz=C.vy=0;C.f=0;C.air=false;C.pitch=C.roll=0;C.yaw=C.home.yaw;
   C.g.position.set(C.home.x,G0CAR,C.home.z);C.g.rotation.set(0,C.yaw,0);C.door.rotation.y=0;C.lid.rotation.x=0;for(const st of C.g.children)if(st.name==='strut')st.visible=false;C.state='locked';C.empty=false;trunkFill(C);C.g.updateMatrixWorld(true);C.pos.copy(carLocal(C,0,0,-2.85))}
 /* 다른 접속자가 운전하는 차: 그 차 모양을 복제해서 그 사람 자리에 맞춰 보여 줌(내 화면의 같은 차는 잠시 숨김) */
 function ghostCar(ci){const C=CARS[ci],g=new THREE.Group(),skip=new Set([...C.items,...C.bodies.map(n=>n.R.root)]);let door=null,sw=null;
@@ -2047,9 +2057,9 @@ function ghostCarTick(r,p){const on=r.cs&&r.cv&&!r.dead&&CARS[r.cv[0]];
   const ci=r.cv[0];if(!r.car||r.carI!==ci){if(r.car){scene.remove(r.car);const C0=CARS[r.carI];if(C0)C0.g.visible=true}r.car=ghostCar(ci);r.carI=ci}
   const C=CARS[ci];if(CAR.C!==C)C.g.visible=false;const yaw=r.cv[1],g=r.car;g.position.set(p.pos.x-Math.cos(yaw)*0.42,p.pos.y,p.pos.z+Math.sin(yaw)*0.42);g.rotation.order='YXZ';g.rotation.set(r.cv[2]||0,yaw,r.cv[3]||0);if(g.userData.sw)g.userData.sw.rotation.z=r.cv[4]||0}
 /* 다른 접속자가 차 안에 앉아 있을 때 */
-function sitRig(R){R.root.position.y-=0.36;for(const [Lg,s] of[[R.LL,1],[R.LR,-1]]){Lg.th.rotation.x=-1.7;Lg.th.rotation.z=s*0.06;Lg.kn.rotation.x=0.95;Lg.ft.rotation.x=-0.25}R.spine.rotation.x=-0.16;for(const A of[R.AL,R.AR]){A.sh.rotation.x=-1.28;A.sh.rotation.z=-A.s*0.04;A.el.rotation.x=-0.35}}
+function sitRig(R,sd){R.root.position.y-=0.36+(sd||0);for(const [Lg,s] of[[R.LL,1],[R.LR,-1]]){Lg.th.rotation.x=-1.7;Lg.th.rotation.z=s*0.06;Lg.kn.rotation.x=0.95;Lg.ft.rotation.x=-0.25}R.spine.rotation.x=-0.16;for(const A of[R.AL,R.AR]){A.sh.rotation.x=-1.28;A.sh.rotation.z=-A.s*0.04;A.el.rotation.x=-0.35}}
 function carPose(){if(!CAR.st)return;const C=CAR.C,R=PR,k=sm01(CAR.sit||0),t=CAR.t;
-  R.root.position.set(P.pos.x,P.pos.y-0.36*k,P.pos.z);R.root.rotation.order='YXZ';R.root.rotation.set(CAR.st==='in'?C.g.rotation.x:0,P.face,CAR.st==='in'?C.g.rotation.z:0);
+  R.root.position.set(P.pos.x,P.pos.y-(0.36+(C.sd||0))*k,P.pos.z);R.root.rotation.order='YXZ';R.root.rotation.set(CAR.st==='in'?C.g.rotation.x:0,P.face,CAR.st==='in'?C.g.rotation.z:0);
   for(const [Lg,s] of[[R.LL,1],[R.LR,-1]]){Lg.th.rotation.x=-1.7*k;Lg.th.rotation.z=s*0.06*k;Lg.kn.rotation.x=0.95*k+(s>0&&CAR.st==='in'?0.08:0);Lg.ft.rotation.x=-0.25*k}
   R.spine.rotation.x=CAR.st==='in'?-0.16:0.25*Math.sin(Math.PI*Math.min(1,k*1.2))-0.1*k;R.hips.rotation.set(0,0,0);
   const grip=CAR.st==='in'?1:CAR.st==='enter'?sm01((t-1.0)/0.4)*(t<1.15?1:1):1-sm01(t/0.3);
@@ -2061,7 +2071,7 @@ function carPose(){if(!CAR.st)return;const C=CAR.C,R=PR,k=sm01(CAR.sit||0),t=CAR
   const inFp=CAR.st==='in'&&CAR.fp;me.visible=true;R.neck.visible=!inFp}
 /* 차 안 카메라: 1인칭(운전석 눈 높이, 대시보드·핸들이 보임) / V로 바깥 3인칭 */
 function carCam(dt){if(CAR.st!=='in')return false;const C=CAR.C;
-  if(CAR.fp){const e=carLocal(C,0.42,1.29,-0.02);let rel=camYaw-(C.g.rotation.y+Math.PI);rel=Math.atan2(Math.sin(rel),Math.cos(rel));rel=Math.max(-2.3,Math.min(2.3,rel));camYaw=C.g.rotation.y+Math.PI+rel;camPitch=Math.max(-0.9,Math.min(0.75,camPitch));
+  if(CAR.fp){const e=carLocal(C,0.42,1.29-(C.sd||0),-0.02);let rel=camYaw-(C.g.rotation.y+Math.PI);rel=Math.atan2(Math.sin(rel),Math.cos(rel));rel=Math.max(-2.3,Math.min(2.3,rel));camYaw=C.g.rotation.y+Math.PI+rel;camPitch=Math.max(-0.9,Math.min(0.75,camPitch));
     camera.position.copy(e);camera.lookAt(e.x-Math.sin(camYaw)*Math.cos(camPitch),e.y-Math.sin(camPitch),e.z-Math.cos(camYaw)*Math.cos(camPitch));if(shake>0){shake-=dt}return true}
   const c=C.g.position,ty=c.y+1.3,cp=Math.max(0.05,camPitch),d0=7.5+Math.min(2.5,Math.abs(C.f)*0.08),dx=Math.sin(camYaw)*Math.cos(cp),dy=Math.sin(cp),dz=Math.cos(camYaw)*Math.cos(cp);const ht=camRay(c.x,ty,c.z,dx,dy,dz,d0),d=ht<d0?Math.max(2.6,ht-0.3):d0;
   camera.position.set(c.x+dx*d,ty+dy*d,c.z+dz*d);const g0=terrain(camera.position.x,camera.position.z)+0.4;if(camera.position.y<g0)camera.position.y=g0;camera.lookAt(c.x,ty,c.z);return true}
@@ -4785,7 +4795,7 @@ function netTick(dt){if(!NET.room)return;const now=performance.now();NET.hudT=(N
     else{if(r.ride){scene.remove(r.ride.g);r.ride=null}animRig(R,p,adt);punchPose(R,p);
       if(r.g===1&&!r.dead){if(!r.gun){r.gun=buildUzi();R.spine.add(r.gun)}r.gun.visible=true;if(r.gAim>0)r.gAim-=adt;gunPose(R,r.gun,r.gAim>0,0,0)}else if(r.gun)r.gun.visible=false;
       if(r.g===2&&!r.dead){if(!r.gd){r.gd=[buildGlock(0,false),buildGlock(0,true)];R.spine.add(r.gd[0]);R.spine.add(r.gd[1])}r.gd[0].visible=r.gd[1].visible=true;if(r.gAim>0)r.gAim-=adt;dualPose(R,r.gd[0],r.gd[1],r.gAim>0,0,0,null)}else if(r.gd)r.gd[0].visible=r.gd[1].visible=false;
-      if(r.dead){R.root.rotation.x=-1.45;R.root.position.y=p.pos.y+0.12}else R.root.rotation.x=0;if(r.cs&&!r.dead)sitRig(R)}
+      if(r.dead){R.root.rotation.x=-1.45;R.root.position.y=p.pos.y+0.12}else R.root.rotation.x=0;if(r.cs&&!r.dead)sitRig(R,r.cv&&CARS[r.cv[0]]?CARS[r.cv[0]].sd:0)}
     ghostCarTick(r,p)
     r.tag.position.set(p.pos.x,p.pos.y+(r.rideType?2.45:2.25),p.pos.z)}
   /* 공개 기록은 15초마다(바뀌었을 때만) */
