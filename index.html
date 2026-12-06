@@ -3022,7 +3022,7 @@ function meleeW(){return P.weapon==='sword'||P.weapon==='bone'||(P.weapon==='sbl
 function sblToggle(){if(P.weapon!=='sbl'||P.dead||bike.riding||CAR.st)return;P.sblMode=P.sblMode==='gun'?'sword':'gun';P.atk=null;GUN.reload=0;GUN.burst=0;
 if(P.sblMode==='sword'){exitGunFP();pSword.visible=true;boneSkin('sbl');sfx('slash',0.6);gunClick(900,0.3)}else{pSword.visible=false;gunClick(1400,0.4);gunClick(700,0.45,0.12);if(P.sAmmo===undefined)P.sAmmo=8}
 drawWeap();showSub('',P.sblMode==='gun'?'최송설탕: 총 모드  (T로 검 모드)':'최송설탕: 검 모드  (T로 총 모드)');subTimer=1.6;setTimeout(saveGame,400)}
-function dummyTick(dt){if(!CUST.kiosk)try{buildKiosk()}catch(e){}try{phoneTick(dt);smugTick(dt);loanTick(dt)}catch(e){console.error(e)}dummyPlayerTick(dt);mechTick(dt);wmTick(dt);suitTick(dt);try{boarTick(dt)}catch(e){console.error(e)}if(!DUMMY.n){if(window.SCI_BIO)buildDummy();return}const n=DUMMY.n;
+function dummyTick(dt){if(!CUST.kiosk)try{buildKiosk()}catch(e){}try{farCull(dt)}catch(e){}try{phoneTick(dt);smugTick(dt);loanTick(dt)}catch(e){console.error(e)}dummyPlayerTick(dt);mechTick(dt);wmTick(dt);suitTick(dt);try{boarTick(dt)}catch(e){console.error(e)}if(!DUMMY.n){if(window.SCI_BIO)buildDummy();return}const n=DUMMY.n;
 if(n.dead){DUMMY.deadT+=dt;const far=Math.hypot(P.pos.x-window.SCI_BIO.rb,P.pos.z-window.SCI_BIO.iz0)>30;
 if(DUMMY.deadT>150&&far){scene.remove(n.R.root);for(const a of[walkers,NPCS]){const i=a.indexOf(n);if(i>=0)a.splice(i,1)}if(bossN===n)bossN=null;DUMMY.n=null}}}
 const DUMMY_DS={q:['피의 회전이다!','갈려 나가라!'],w:['다리를 꺾어 주마!','절뚝거려라!'],e:['이리 와라!','도망 못 간다!'],r:['해부 처형!!','단두대다!!'],m:['근육의 힘!!','피가 끓는다!']};
@@ -3578,7 +3578,7 @@ if(a==='buy'){if(P.money<PHONE_PRICE)return;P.money-=PHONE_PRICE;P.hasPhone=true
 else if(a==='job'){phoneMenu(false);smugStart(n)}else phoneMenu(false)})}
 const SMUG={st:'',t:0,box:null,beam:null,pick:{x:-47.5,z:5.5},spotted:false,cops:[],hud:null,carry:null};
 function smugHud(txt){let h=SMUG.hud;if(!h){h=document.createElement('div');h.style.cssText='position:fixed;left:50%;top:64px;transform:translateX(-50%);background:rgba(0,0,0,.6);color:#ffd34a;font:700 15px sans-serif;padding:6px 14px;border-radius:10px;z-index:40;pointer-events:none';document.body.appendChild(h);SMUG.hud=h}
-h.style.display=txt?'block':'none';h.textContent=txt||''}
+const d=txt?'block':'none';if(h._d!==d){h._d=d;h.style.display=d}if(h._t!==txt){h._t=txt;h.textContent=txt||''}}
 function smugBeam(x,z,on){if(!SMUG.beam){SMUG.beam=new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.45,30,16,1,true),new THREE.MeshBasicMaterial({color:0xffd34a,transparent:true,opacity:0.28,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));scene.add(SMUG.beam)}
 SMUG.beam.visible=on;if(on){const y=terrain(x,z);SMUG.beam.position.set(x,y+15,z)}}
 function smugSpot(){const names=['정문','경비실','개교 기념비','분수대','최송설당 동상','송정','배드민턴장','풋살장','김천중 모래 운동장','체육비품실','주차장','구령대','주차'];const cl=phoneGuy();const cx=cl?cl.P.pos.x:50,cz=cl?cl.P.pos.z:-60;
@@ -3630,7 +3630,7 @@ const b1=mk('button','sbtn','현금으로 전부');b1.onclick=()=>draw(loanRepay
 const b3=mk('button','sbtn','현금 10만원');b3.onclick=()=>draw(loanRepay('cash',100000));r2.append(b1,b2,b3);box.append(r2)}
 if(msg)box.append(mk('p','bk-ok',msg))};draw('');body._loanDraw=draw}
 function loanHudSet(){const L=loanOf();if(!loanHud){loanHud=document.createElement('div');loanHud.style.cssText='position:fixed;right:18px;top:92px;background:rgba(80,0,10,.75);color:#ffd0d0;font:700 13px sans-serif;padding:4px 10px;border-radius:8px;z-index:6;pointer-events:none';document.body.appendChild(loanHud)}
-loanHud.style.display=L&&gameState==='play'?'block':'none';if(L)loanHud.textContent='💸 빚 '+won(Math.ceil(L.amt))+(L.t>LOAN_DUE?' · 기한 지남! 추심 중':' · '+loanFmt(LOAN_DUE-L.t))}
+const dsp=L&&gameState==='play'?'block':'none';if(loanHud._d!==dsp){loanHud._d=dsp;loanHud.style.display=dsp}if(L){const tx='💸 빚 '+won(Math.ceil(L.amt))+(L.t>LOAN_DUE?' · 기한 지남! 추심 중':' · '+loanFmt(LOAN_DUE-L.t));if(loanHud._t!==tx){loanHud._t=tx;loanHud.textContent=tx}}}
 function loanCollector(){let p=null;for(let k=0;k<14;k++){const r=REG[P.pos.z<ZT?1:0],q=pickIn(r);const d=Math.hypot(q.x-P.pos.x,q.y-P.pos.z);if(d>22&&d<45){p=q;break}}if(!p)return;
 const n=makeNPC(p.x,p.y,Math.atan2(P.pos.x-p.x,P.pos.z-p.y));initN(n);n.name=pick(['추심원 강','추심원 박','추심원 독사','추심원 곰']);n.collector=true;n.rough=true;n.extra=true;n.maxHp=10;n.hp=10;n.pitch=0.6;n.reg=P.pos.z<ZT?REG[1]:REG[0];
 const suit=new THREE.MeshStandardMaterial({color:0x121316,roughness:.6});n.R.root.traverse(o=>{if(!o.isMesh)return;if(o.name==='torso'||o.material===M.blazer||o.material===M.skirt)o.material=suit});
@@ -3645,6 +3645,12 @@ if(L.t>LOAN_DUE){loanSpawnT-=dt;if(loanSpawnT<=0&&loanCol.length<4){loanSpawnT=9
 if(lapApp==='loan'){const b=document.getElementById('lapBody');if(b&&b._loanDraw&&!(L.t%1<dt)){}}}
 function bikeShockSave(){const b=bike;if(!(typeof ownedBike!=='undefined'&&b===ownedBike&&b.shock&&!b.cycle&&!(b.hp<=0)))return false;if(Math.random()>=0.3)return false;
 b.speed*=-0.25;b.lean=0;shake=Math.max(shake,0.5);sfx('hit',0.9);showSub('','🛡 충격 방지 튜닝! 넘어지지 않고 버텼다');subTimer=1.4;return true}
+let farT=0;function farCull(dt){farT-=dt;if(farT>0)return;farT=0.4;const c=camera.position,far=(o,r=70)=>o&&o.position.distanceToSquared(c)>r*r;
+const set=(o,v)=>{if(o&&o.visible!==v)o.visible=v};
+if(DUMMY.n&&DUMMY.n.dIdle){set(DUMMY.n.R.root,!far(DUMMY.n.R.root));if(DUMMY.stand)set(DUMMY.stand,DUMMY.n.R.root.visible)}
+if(MECH.n&&MECH.n.dIdle){set(MECH.n.R.root,!far(MECH.n.R.root,90));if(MECH.stand)set(MECH.stand,MECH.n.R.root.visible)}
+for(const n of SUIT.list)if(n!==SUIT.n)set(n.R.root,!far(n.R.root,110));
+if(CUST.kiosk)set(CUST.kiosk,!far(CUST.kiosk,80))}
 const ATK={sweep:{dur:0.85,hit:0.45},slam:{dur:1.05,hit:0.66},spin:{dur:1.2,hit:0.3},thrust:{dur:0.8,hit:0.35},
 qrun:{dur:1.7,hit:99},qhit:{dur:0.75,hit:0.42},espin:{dur:3.0,hit:99},rcast:{dur:1.6,hit:1.25}};
 const BOSS_SK={q:['결정타다!','도망쳐 봐야 소용없다!'],w:['용기를 보여주마.','그런 주먹은 안 통한다.'],e:['심판의 시간이다!','돌아라 돌아!'],r:['교권의 정의를 받아라!!','끝이다!']};
@@ -5545,7 +5551,8 @@ else if(avg<1/58&&prCur<prMax){prCur=Math.min(prMax,prCur+0.25);renderer.setPixe
 if(avg>1/30&&SET.quality!=='ultra'&&sun.shadow.mapSize.x>2048){sun.shadow.mapSize.set(2048,2048);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}}
 lodT-=rdt;if(lodT<=0){lodT=0.4;for(const n of NPCS){const d=n.P.pos.distanceTo(camera.position);const near=d<22,mid=d<40;
 if(n._near!==near){n._near=near;(n._det||(n._det=collectDetail(n.R.root))).forEach(o=>o.visible=near)}
-if(n._mid!==mid){n._mid=mid;n.R.root.traverse(o=>{if(o.isMesh&&o.geometry.type==='LatheGeometry')o.castShadow=mid})}}}}
+if(n._mid!==mid){n._mid=mid;n.R.root.traverse(o=>{if(o.isMesh&&o.geometry.type==='LatheGeometry')o.castShadow=mid})}
+if(n._mid2!==mid){n._mid2=mid;if(!n._det2){const s0=new Set(n._det||(n._det=collectDetail(n.R.root)));n._det2=[];n.R.root.traverse(o=>{if(!o.isMesh||s0.has(o))return;if(o.geometry.boundingSphere===null)o.geometry.computeBoundingSphere();const bs=o.geometry.boundingSphere;if(bs&&bs.radius*Math.max(o.scale.x,o.scale.y,o.scale.z)<0.085&&o.visible)n._det2.push(o)})}for(const o of n._det2)o.visible=mid}}}}
 const CULL=[];let cullT=0;
 function bakeStatic(snap){const ex=new Set([PR.root,camera]);if(typeof me!=='undefined'&&me)ex.add(me);for(const n of NPCS)ex.add(n.R.root);for(const b of BIKES)if(b.g)ex.add(b.g);for(const C of CARS)if(C.g)ex.add(C.g);
 for(const d of DOORS){if(d.o)ex.add(d.o);for(const k of['leaf','l','r','a','b'])if(d[k]&&d[k].isObject3D)ex.add(d[k])}
@@ -6059,7 +6066,7 @@ camera.lookAt(tgt)}
 if(gameState==='menu'){const t=performance.now()/1000*0.045;camera.position.set(-8.8+Math.sin(t)*92,34+Math.sin(t*1.7)*4,0+Math.cos(t)*92);camera.lookAt(-8.8,4,-18)}
 try{wmCutCam(rdt)}catch(e){}autoSave(rdt);
 skyDome.position.copy(camera.position);
-shF=(shF+1)%2;if(shF===0||P.dead)renderer.shadowMap.needsUpdate=true;
+shF=(shF+1)%3;if(shF===0||P.dead)renderer.shadowMap.needsUpdate=true;
 renderer.render(scene,camera);placeLabels()});
 }}</script>
 </body>
